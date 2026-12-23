@@ -49,35 +49,52 @@
   if(!target)return false;
   window.__demoSamplePhoto=true;setTimeout(()=>{window.__demoSamplePhoto=false;},3000);target.click();return true;
  }
- function guidance(){
-  const r=demo.state.reports[0],jobs=r?.work_items||[],last=jobs.at(-1);
-  if(!demo.state.user)return 'Start: sign in as grounds / 123. The same password works for management and ecology.';
-  if(!r)return 'Grounds: use the sample photo, identify it, then report it. Fill the site details and pin its position on the map.';
-  if(r.status==='completed')return 'Finished: Management accepted the follow-up and closed the case. Download the demo PDF or reset to start again.';
-  if(!jobs.length)return 'Next: switch to Management, open the report, review the guidance, choose the Ecology team/date and approve the illustrated restoration plan.';
-  if(last.status==='awaiting_verification')return last.followup_of?'Next: Management reviews the follow-up findings and approves closure.':'Next: Management marks the inspection result reviewed, then approves restoration to schedule the follow-up.';
-  if(last.followup_of)return last.due_on!==demo.day()?'Follow-up is scheduled for '+last.due_on+'. View it in Upcoming inspections; use Advance to inspection date to unlock the simulated visit.':'Ecology: open Upcoming inspections, accept the visit, answer Not observed / Healthy / No, add a photo and submit. Then switch to Management for closure.';
-  return 'Ecology: accept the job, record the initial inspection result, then record removal and replanting dates, quantity and two evidence photos. Send to Management.';
- }
+ const roles=[['grounds','Grounds'],['management','Management'],['ecology','Ecology']];
  function mount(){
-  const bar=document.createElement('aside');bar.id='demo-toolbar';bar.setAttribute('aria-label','Demo walkthrough controls');
-  const title=document.createElement('div');title.className='demo-title';title.textContent='BioGuard interactive demo';
-  const notice=document.createElement('span');notice.textContent='Frontend only · Sample identification and AI plans · No real reports sent';notice.className='demo-notice';
-  const row=document.createElement('div');row.className='demo-controls';
-  row.append(button('Grounds',()=>demo.login('grounds')),button('Management',()=>demo.login('management')),button('Ecology',()=>demo.login('ecology')),button('Fill example fields',fillFields),button('Use sample photo',()=>{if(!sample())document.getElementById('demo-hint').textContent='Open a screen with a Choose photo button first.';}),button('Advance to inspection date',()=>demo.advance()),button('Reset demo',()=>{if(confirm('Clear this browser’s demo progress and sample photos?'))demo.reset();}));
-  const hint=document.createElement('p');hint.id='demo-hint';hint.setAttribute('aria-live','polite');
-  const clock=document.createElement('small');clock.id='demo-clock';
-  const header=document.createElement('div');header.className='demo-header';
-  const introduction=document.createElement('div');introduction.append(title,notice);
-  const disclosure=document.createElement('div');disclosure.className='demo-disclosure';
-  const label=document.createElement('strong');label.textContent='DEMO ONLY - NOT THE FULL APPLICATION';
-  const explanation=document.createElement('span');explanation.textContent='This is a frontend walkthrough. The full working app is in the separately submitted repository.';
-  const repository=document.createElement('a');repository.href='https://github.com/Etticx/BioGuard';repository.target='_blank';repository.rel='noopener noreferrer';repository.textContent='View full BioGuard repository';
-  disclosure.append(label,explanation,repository);header.append(introduction,disclosure);
-  const content=document.createElement('div');content.className='demo-main-controls';content.append(introduction,row,hint,clock);
-  bar.append(content,disclosure);document.body.append(bar);
+  const make=(tag,id,text='')=>{const e=document.createElement(tag);if(id)e.id=id;e.textContent=text;return e;};
+  const bar=make('aside','demo-toolbar');bar.setAttribute('aria-label','Demo guide');
+
+  // The current step comes first, then the few buttons it needs.
+  const line=make('div');line.className='demo-step-line';
+  const badge=make('span','demo-step'),hint=make('p','demo-hint','Starting the demo guide.');hint.setAttribute('aria-live','polite');badge.hidden=true;
+  line.append(badge,hint);
+  const row=make('div');row.className='demo-controls';
+  const show=button('Show me',()=>{});show.id='demo-show-step';
+  const direct=button('',()=>actions[direct.dataset.action]?.());direct.id='demo-direct';direct.hidden=true;
+  const fillButton=button('Fill example',fillFields);fillButton.id='demo-fill';
+  const more=button('Demo controls',()=>open(panel.hidden));more.id='demo-more';more.setAttribute('aria-controls','demo-panel');more.setAttribute('aria-expanded','false');
+  row.append(show,direct,fillButton,more);
+
+  // Everything else waits in a panel.
+  const panel=make('section','demo-panel');panel.hidden=true;panel.setAttribute('aria-label','Demo controls');
+  const status=make('p','demo-panel-status');status.setAttribute('role','status');
+  const roleTitle=make('strong','demo-role-title','Switch role'),roleRow=make('div');roleRow.className='demo-panel-row';roleRow.setAttribute('role','group');roleRow.setAttribute('aria-labelledby','demo-role-title');
+  const roleButtons=roles.map(([key,label])=>{const b=button(label,()=>demo.login(key));b.dataset.role=key;return b;});roleRow.append(...roleButtons);
+  const usePhoto=()=>{if(sample())open(false);else{open(true);status.textContent='Open a screen with a Choose photo button first.';}};
+  const goToDate=()=>{const waiting=demo.state.reports.some(r=>r.work_items.some(w=>w.followup_of&&!['verified','cancelled'].includes(w.status)));if(waiting)demo.advance();else{open(true);status.textContent='A follow-up inspection is not scheduled yet.';}};
+  const reset=()=>{if(confirm('Clear the demo reports and photos in this browser?'))demo.reset();};
+  const actions={photo:usePhoto,date:goToDate,reset,grounds:()=>demo.login('grounds'),management:()=>demo.login('management'),ecology:()=>demo.login('ecology')};
+  const toolTitle=make('strong','','Demo tools'),toolRow=make('div');toolRow.className='demo-panel-row';
+  const toggle=button('Hide guide',()=>{});toggle.id='demo-guide-toggle';
+  toolRow.append(button('Use sample photo',usePhoto),button('Advance to inspection date',goToDate),toggle,button('Reset demo',reset));
+  const clock=make('p','demo-clock');
+  panel.append(roleTitle,roleRow,toolTitle,toolRow,status,clock);
+  function open(next){if(panel.hidden===!next)return;panel.hidden=!next;more.setAttribute('aria-expanded',String(next));status.textContent='';window.dispatchEvent(new Event('bioguard:demo-panel'));}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){open(false);more.focus();}});
+  document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!bar.contains(e.target))open(false);});
+
+  const notice=make('p','','Demo with sample data. The AI result is a fixed example and nothing is really sent.');notice.className='demo-notice';
+  const disclosure=make('div');disclosure.className='demo-disclosure';
+  const repository=make('a','','View full BioGuard repository');repository.href='https://github.com/Etticx/BioGuard';repository.target='_blank';repository.rel='noopener noreferrer';
+  disclosure.append(make('strong','','DEMO ONLY - NOT THE FULL APPLICATION'),make('span','','This is a frontend walkthrough. The full working app is in the separately submitted repository.'),repository);
+  const content=make('div');content.className='demo-main-controls';content.append(line,row,notice);
+  bar.append(content,disclosure,panel);document.body.append(bar);
+
   const resize=()=>{document.documentElement.style.setProperty('--demo-bar-height',bar.offsetHeight+'px');if(!document.getElementById('root'))document.body.classList.add('demo-management');};new ResizeObserver(resize).observe(bar);resize();
-  function update(){hint.textContent=guidance();clock.textContent='Demo date: '+demo.day()+' (Malaysia) · Data stays in this browser · Any uploaded image shows the same prewritten Mimosa example.';}
+  function update(){
+   clock.textContent='Demo date: '+demo.showDate(demo.day())+'. Everything stays in this browser.';
+   for(const b of roleButtons)b.setAttribute('aria-pressed',String(demo.state.user?.username===b.dataset.role));
+  }
   window.addEventListener('bioguard:demo-state',update);update();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
