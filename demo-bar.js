@@ -63,7 +63,8 @@
   const direct=button('',()=>actions[direct.dataset.action]?.());direct.id='demo-direct';direct.hidden=true;
   const fillButton=button('Fill example',fillFields);fillButton.id='demo-fill';
   const more=button('Demo controls',()=>open(panel.hidden));more.id='demo-more';more.setAttribute('aria-controls','demo-panel');more.setAttribute('aria-expanded','false');
-  row.append(show,direct,fillButton,more);
+  const resetButton=button('Reset demo',()=>reset());resetButton.id='demo-reset';
+  row.append(show,direct,fillButton,more,resetButton);
 
   // Everything else waits in a panel.
   const panel=make('section','demo-panel');panel.hidden=true;panel.setAttribute('aria-label','Demo controls');
@@ -84,7 +85,7 @@
   const actions={photo:usePhoto,date:goToDate,reset,grounds:()=>demo.login('grounds'),management:()=>demo.login('management'),ecology:()=>demo.login('ecology')};
   const toolTitle=make('strong','','Demo tools'),toolRow=make('div');toolRow.className='demo-panel-row';
   const toggle=button('Hide guide',()=>{});toggle.id='demo-guide-toggle';
-  toolRow.append(button('Use sample photo',usePhoto),button('Advance to inspection date',goToDate),toggle,button('Reset demo',reset));
+  toolRow.append(button('Use sample photo',usePhoto),button('Advance to inspection date',goToDate),toggle);
   const clock=make('p','demo-clock');
   panel.append(roleTitle,roleRow,toolTitle,toolRow,status,clock);
   function open(next){if(panel.hidden===!next)return;panel.hidden=!next;more.setAttribute('aria-expanded',String(next));status.textContent='';window.dispatchEvent(new Event('bioguard:demo-panel'));}
