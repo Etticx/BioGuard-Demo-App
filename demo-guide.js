@@ -25,7 +25,14 @@
  const role=(name,number,message)=>make(number,'Switch role',message,name.toLowerCase());
  // These steps use a button from the closed panel, so the bar shows that one button directly.
  const directLabels={grounds:'Switch to Grounds',management:'Switch to Management',ecology:'Switch to Ecology',photo:'Use sample photo',date:'Advance to inspection date',reset:'Reset demo'};
- function openReport(number){return make(number,'Management', 'Click the '+demo.state.reports[0].reference+' report in the left-hand list to open its details.',controls().find(e=>e.getAttribute('aria-label')?.startsWith(demo.state.reports[0].reference+':')));}
+ function openReport(number){
+  const reference=demo.state.reports[0].reference;
+  const all=button('All');
+  const row=controls().find(e=>(e.getAttribute('aria-label')||'').startsWith(reference+':'));
+  if(!row&&button('Reports')&&!checked(button('Reports')))return make(number,'Management','Click Reports to see the list.',button('Reports'));
+  if(!row&&all&&!checked(all))return make(number,'Management','Click All to see every report.',all);
+  return make(number,'Management','Click report '+reference+' to open it.',row);
+ }
  function detail(){return !!document.querySelector('#detail h2');}
  function ecologyDetails(number,followup){
   if(button('Open job'))return make(number,'Ecology','Click Open job to view '+(followup?'the follow-up inspection.':'the assigned restoration job.'),button('Open job'));
@@ -67,13 +74,17 @@
    return make(35,'Closed case','Click Download PDF for a browser-generated demo summary. The real product export also includes its full evidence appendix.',document.querySelector('#detail a[download]'));
   }
   if(!last){
-   if(user.role!=='management')return role('Management',10,'Your report is submitted. Click Management to review it and assign the work.');
+   if(r.status==='closed'||r.status==='cancelled')return make(14,'Closed report','This report is closed. Reset the demo to try the full example.','reset');
+   if(user.role!=='management')return role('Management',10,'Report sent. Switch to Management to review it.');
    if(!detail())return openReport(11);
-   if(!field('assigned_team_id')?.value||!field('due_on')?.value)return make(12,'Assign the work','Click Fill example fields to select Ecology field team and today’s work date. Review the inspection guidance above the form.',fillButton());
-   const approval=[...document.querySelectorAll('input[type="checkbox"]')].find(e=>e.closest('label')?.textContent.includes('approve removal at this site'));
-   if(approval&&!approval.checked)return make(13,'Management approval','Review the suggested species and guidance. Tick this confirmation to approve removal and display the sample restoration plan.',approval.closest('label'));
-   const save=button('Save decision');
-   if(save)return make(14,'Review the sample plan','Read Removal, Replacement species, Replanting and Handover note. You can edit each section. Then click Save decision to assign the job.',save);
+   const confirmBox=[...document.querySelectorAll('input[type="checkbox"]')].find(e=>/it may be removed at this site/i.test(e.closest('label')?.textContent||'')&&visible(e.closest('label')));
+   if(confirmBox&&!confirmBox.checked)return make(12,'Confirm the plant','Check the plant, then tick the box to confirm it.',confirmBox.closest('label'));
+   const team=field('assigned_team_id'),due=field('due_on'),assign=button('Assign removal and replanting');
+   if(confirmBox&&(!team||!due))return make(12,'Prepare the plan','Preparing the example plan. This takes a moment.',null);
+   const blank=empty(team,due);
+   if(blank)return make(13,'Assign the work','Click Fill example to choose the team and date.',fillButton(),blank);
+   if(assign)return make(14,'Assign the work','Read the plan, then click Assign removal and replanting.',assign);
+   return make(12,'Confirm the plant','Choose the removal and replanting option to continue.',null);
   }
   if(last?.status==='awaiting_verification'){
    const final=!!last.followup_of;
