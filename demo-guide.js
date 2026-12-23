@@ -152,8 +152,9 @@
    const r=target.getBoundingClientRect(),height=bar.getBoundingClientRect().bottom,inside=!!target.closest('#demo-toolbar');
    if(inside||r.bottom<height+10||r.top>innerHeight-15){set(arrow,'hidden',true);return;}
    set(arrow,'hidden',false);
-   if(innerWidth-r.right>42){arrow.style.transform='rotate(90deg)';arrow.style.left=(r.right+6)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
-   else if(r.left>42){arrow.style.transform='rotate(-90deg)';arrow.style.left=(r.left-36)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
+   const beside=document.elementFromPoint(Math.min(innerWidth-1,r.right+22),r.top+r.height/2)?.closest('button,a,[role="button"]');
+   if(innerWidth-r.right>42&&!beside){arrow.style.transform='rotate(90deg)';arrow.style.left=(r.right+6)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
+   else if(r.left>42&&!beside){arrow.style.transform='rotate(-90deg)';arrow.style.left=(r.left-36)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
    else{arrow.style.transform='none';arrow.style.left=Math.max(8,Math.min(innerWidth-38,r.right-34))+'px';arrow.style.top=Math.max(height+3,r.top-38)+'px';}
   }
   function mark(element){
