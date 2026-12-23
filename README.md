@@ -42,7 +42,14 @@ The green bar at the top shows one step at a time. You can follow it, or use the
 9. Choose Not observed, Healthy and No. Click Fill example, add a sample photo, then click Send to Management.
 10. Switch to Management. Click Fill example, then Approve and close. Click Download case report (PDF) for a short demo summary. The report from the full app also includes every photo.
 
-The top toolbar gives one precise action at a time. An amber outline highlights the next control, with a pointer arrow for controls in the product screen. Click Show next step to scroll directly to that control. Hide guide / Resume guide lets visitors explore freely. The guide updates after inputs, photo selection, role changes and approvals. The toolbar also provides role switches, example field filling, sample photos, the simulated date and Reset demo. Role switches wait for pending local saves. Normal login/logout is also available.
+## Guide bar
+
+- Show me scrolls to the next control. An amber outline and arrow mark it.
+- Fill example fills the empty fields on the screen. It does not change text you typed.
+- Demo controls opens the other buttons: switch role, Use sample photo, Advance to inspection date, Hide guide and Reset demo. It also shows the demo date.
+- When the next step needs one of those buttons, the bar shows it directly.
+
+You can also sign in and out normally and use your own photos.
 
 ## What is simulated
 
