@@ -29,16 +29,18 @@ To test locally without deploying: from this folder run `python -m http.server 8
 
 ## Walkthrough
 
-1. Sign in with grounds / 123. Or use Fill example fields on the login screen, then Sign in.
-2. Use sample photo, then Identify and Report sighting. The identification is a fixed Mimosa pudica example for every uploaded image.
-3. Fill example fields, pin the plant location on the actual map and click Done, then Submit report.
-4. Use the Management shortcut. Open the report, review the sourced inspection guidance, fill the example fields, and confirm invasive status. Review/edit the prewritten restoration plan, then Save decision.
-5. Use the Ecology shortcut. Open and Accept the job. Choose No more plants found, fill the inspection note and send the inspection result.
-6. Fill example fields again, confirm removal completion, and use Use sample photo twice: first for removal, then replanting. Send to management. You can also choose your own photos normally.
-7. Switch to Management. Review the inspection result above the evidence, then approve and schedule the follow-up inspection.
-8. Switch to Ecology and open Upcoming inspections. It is locked before the scheduled date. Use Advance to inspection date in the demo toolbar to simulate the visit date, then open and Accept the inspection.
-9. Choose Not observed, Healthy and No for the successful example. Fill the note, add the sample evidence photo and submit.
-10. Return to Management, review the findings and Approve and close. Download PDF exports a client-generated DEMO summary. The real product's server-generated PDF includes its complete evidence appendix.
+The green bar at the top shows one step at a time. You can follow it, or use these steps.
+
+1. Click Fill example, then Sign in. The demo account is grounds / 123.
+2. Click Use sample photo, then Identify plant. The result is always the same Mimosa pudica example. Click Report sighting.
+3. Click Fill example for the place and note. Click Pin plant location, move the map, then click Use this location. Click Submit report.
+4. Click Switch to Management and open the report. Tick the box to confirm the plant. The example plan then appears. Click Fill example for the team and date, then Assign removal and replanting.
+5. Click Switch to Ecology. Open the job and click Accept job. Choose No more plants found, click Fill example, then Send inspection result.
+6. Choose Removal and planting done and tick Removal completed as instructed. Click Fill example, then add the removal photo and the replanting photo with Use sample photo. Click Send to Management.
+7. Switch to Management. Click Fill example and Mark inspection reviewed. Click Fill example again, then Approve and schedule inspection.
+8. Switch to Ecology. The follow-up is locked until its date. Click Advance to inspection date, open the job from Upcoming and click Accept job.
+9. Choose Not observed, Healthy and No. Click Fill example, add a sample photo, then click Send to Management.
+10. Switch to Management. Click Fill example, then Approve and close. Click Download case report (PDF) for a short demo summary. The report from the full app also includes every photo.
 
 The top toolbar gives one precise action at a time. An amber outline highlights the next control, with a pointer arrow for controls in the product screen. Click Show next step to scroll directly to that control. Hide guide / Resume guide lets visitors explore freely. The guide updates after inputs, photo selection, role changes and approvals. The toolbar also provides role switches, example field filling, sample photos, the simulated date and Reset demo. Role switches wait for pending local saves. Normal login/logout is also available.
 
