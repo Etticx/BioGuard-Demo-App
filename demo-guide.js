@@ -34,14 +34,14 @@
   return make(number,'Management','Click report '+reference+' to open it.',row);
  }
  function detail(){return !!document.querySelector('#detail h2');}
- function ecologyDetails(number,followup){
-  if(button('Open job'))return make(number,'Ecology','Click Open job to view '+(followup?'the follow-up inspection.':'the assigned restoration job.'),button('Open job'));
-  if(!heading('Job details')){
-   const group=tab(followup?'Upcoming':'Active');
-   if(!group&&button('Back'))return make(number,'Ecology','Click Back to return to My jobs and continue the assigned work.',button('Back'));
-   if(group)return make(number,'Ecology',followup?'Click Upcoming inspections. The follow-up is separate from the approved restoration job.':'Click Active to find the assigned restoration job.',group);
-  }
-  return null;
+ // Opens the right job first. Returns nothing once the job is on screen.
+ function openJob(number,followup){
+  if(heading('Job details')||button('Accept job','Send to Management','Send inspection result','Save draft'))return null;
+  const group=tab(followup?'Upcoming':'Active'),name=followup?'Upcoming':'Active';
+  if(group&&!checked(group))return make(number,'Ecology','Click '+name+' to find the job.',group);
+  if(button('Open job'))return make(number,'Ecology',followup?'Click Open job to see the follow-up inspection.':'Click Open job to see the instructions.',button('Open job'));
+  if(group)return make(number,'Ecology','Loading the job. This takes a moment.',null);
+  return make(number,'Ecology','Go back to the job list.',button('Back to jobs','Back'));
  }
  function next(){
   const r=demo.state.reports[0],user=demo.state.user,last=r?.work_items.at(-1);
@@ -98,29 +98,34 @@
   }
   if(last){
    const followup=!!last.followup_of;
-   if(user.role!=='ecology')return role('Ecology',followup?29:15,'Click Ecology to '+(followup?'open the linked follow-up inspection.':'carry out the assigned inspection and restoration work.'));
-   const opening=ecologyDetails(followup?29:16,followup);if(opening)return opening;
-   if(followup&&last.due_on!==demo.day())return make(29,'Scheduled inspection','This visit is locked until '+last.due_on+'. Click Advance to inspection date to simulate that date. No real computer clock is changed.','date');
-   if(last.status==='assigned')return make(followup?30:17,'Accept the job','Click Accept job. This opens the fields for '+(followup?'the scheduled follow-up findings.':'the initial inspection and restoration evidence.'),button('Accept job'));
+   if(user.role!=='ecology')return role('Ecology',followup?32:15,followup?'Switch to Ecology for the follow-up inspection.':'Job assigned. Switch to Ecology to do the work.');
+   if(followup&&last.due_on!==demo.day())return make(33,'Follow-up date','The follow-up opens on '+demo.showDate(last.due_on)+'. Move the demo to that date.','date');
+   const opening=openJob(followup?34:16,followup);if(opening)return opening;
+   if(last.status==='assigned')return make(followup?35:17,'Accept the job',followup?'Click Accept job to start the follow-up.':'Read the instructions, then click Accept job.',button('Accept job'));
+   if(input('Problem or obstacle'))return make(followup?36:18,'Report a problem','Tell Management what is stopping the work, or go back to the job.',null);
+   const send=button('Send to Management');
    if(followup){
-    if(!checked(button('Not observed')))return make(31,'Follow-up findings','For the successful sample, choose Not observed: the target invasive plant has not reappeared.',button('Not observed'));
-    if(!checked(button('Healthy')))return make(31,'Follow-up findings','Choose Healthy to record that the sample replacement planting is doing well.',button('Healthy'));
-    if(!checked(button('No')))return make(31,'Follow-up findings','Choose No for other suspected invasive plants in this successful example.',button('No'));
-    if(!input('Visit note')?.value.trim())return make(31,'Follow-up evidence','Click Fill example fields to add a visit note. The visit date is fixed to the inspection date.',fillButton());
-    if(!image('Removal or visit evidence preview'))return make(31,'Follow-up evidence','Click Use sample photo to add the current-site evidence image, or choose a photo yourself.','photo');
-    return make(31,'Submit follow-up','Click Send to management. Management must review these findings before the case can close.',button('Send to management'));
+    for(const [number,label,message] of [[36,'Not observed','Choose Not observed. The plant has not grown back.'],[37,'Healthy','Choose Healthy for the replacement plants.'],[38,'No','Choose No. There are no other invasive plants nearby.']]){const choice=button(label);if(!checked(choice))return make(number,'Follow-up findings',message,choice);}
+    const note=input('Visit note');
+    if(empty(note))return make(39,'Follow-up findings','Click Fill example to add a visit note.',fillButton(),note);
+    if(!image('Removal or visit evidence preview'))return make(40,'Follow-up photo','Click Use sample photo to add a photo of the site.','photo');
+    return make(41,'Send the follow-up','Click Send to Management.',send);
    }
    if(!last.inspections?.length){
-    if(!input('Inspection note'))return make(18,'Initial site inspection','For the successful walkthrough, click No more plants found under Inspection result.',button('No more plants found'));
-    if(!input('Inspection note')?.value.trim())return make(19,'Initial site inspection','Click Fill example fields to add an inspection note. The date is already filled.',fillButton());
-    return make(20,'Submit initial inspection','Click Send inspection result. This records the site check; restoration evidence is submitted separately.',button('Send inspection result'));
+    const none=button('No more plants found'),note=input('Inspection note');
+    if(!note||(none&&!checked(none)&&!checked(button('Yes, more plants found'))&&!checked(button('Unable to inspect'))))return make(18,'First inspection','Look around the plant, then choose No more plants found.',none);
+    if(empty(note))return make(19,'First inspection','Click Fill example to add an inspection note.',fillButton(),note);
+    return make(20,'First inspection','Click Send inspection result.',button('Send inspection result'));
    }
-   const removed=document.querySelector('[role="checkbox"][aria-label="Removal completed as instructed"]');
-   if(removed&&!checked(removed))return make(21,'Restoration evidence','After reviewing the sample work instructions, tick Removal completed as instructed.',removed);
-   if(!input('Quantity planted')?.value||!input('Visit note')?.value.trim())return make(21,'Restoration details','Click Fill example fields to enter the planted quantity and visit note. Check the removal and planting dates.',fillButton());
-   if(!image('Removal or visit evidence preview'))return make(22,'Removal photo','Click Use sample photo once to fill the removal evidence image. This is an illustrative image, not proof of field work.','photo');
-   if(!image('Replanting evidence preview'))return make(22,'Replanting photo','Click Use sample photo again to fill the separate replanting evidence image.','photo');
-   return make(22,'Submit restoration','Click Send to management to submit the completed removal and replanting evidence for review.',button('Send to management'));
+   const both=button('Removal and planting done');
+   if(both&&!['Removal and planting done','Removal done, planting pending','Finish planting'].some(label=>checked(button(label))))return make(21,'Removal and planting','Choose Removal and planting done.',both);
+   const removed=button('Removal completed as instructed');
+   if(removed&&!checked(removed))return make(21,'Removal and planting','Tick Removal completed as instructed.',removed);
+   const blank=empty(input('Quantity planted'),input('Visit note'));
+   if(blank)return make(22,'Removal and planting','Click Fill example to add the number planted and a note.',fillButton(),blank);
+   if(!image('Removal or visit evidence preview')&&!checked(button('Finish planting')))return make(23,'Removal photo','Click Use sample photo to add the removal photo.','photo');
+   if(!image('Replanting evidence preview')&&!checked(button('Removal done, planting pending')))return make(24,'Planting photo','Click Use sample photo again to add the planting photo.','photo');
+   return make(25,'Send the work','Click Send to Management.',send);
   }
   return make(1,'Explore','Open a report to continue the guided example. Reset demo starts a clean walkthrough.','reset');
  }
