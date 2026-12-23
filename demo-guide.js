@@ -88,13 +88,18 @@
   }
   if(last?.status==='awaiting_verification'){
    const final=!!last.followup_of;
-   if(user.role!=='management')return role('Management',final?32:23,'Ecology has submitted '+(final?'the follow-up findings.':'restoration evidence.')+' Click Management to review it.');
-   if(!detail())return openReport(final?33:24);
+   if(user.role!=='management')return role('Management',final?42:26,final?'Follow-up sent. Switch to Management to review it.':'Work sent. Switch to Management to review it.');
+   if(!detail())return openReport(final?43:27);
    const review=button('Mark inspection reviewed');
-   if(review){const note=[...document.querySelectorAll('textarea[name^="inspection_review_"]')].find(visible);if(!note?.value.trim())return make(25,'Review the initial inspection','Click Fill example fields to add an inspection review note, then review the result before approving the work.',fillButton());
-    return make(26,'Review the initial inspection','Click Mark inspection reviewed to accept the recorded inspection result.',review);}
-   if(!field('verification_notes')?.value.trim())return make(final?33:27,'Review the evidence','Review the photos and findings, then click Fill example fields to add the Management review note. You can edit the note.',fillButton());
-   return make(final?34:28,final?'Close the case':'Schedule the follow-up',final?'Click Approve and close to accept the successful follow-up and close the whole case.':'Check the follow-up date, then click Approve and schedule inspection. The default is replanting date plus 14 days.',button(final?'Approve and close':'Approve and schedule inspection'));
+   if(review){
+    const note=[...document.querySelectorAll('textarea[name^="inspection_review_"]')].find(visible);
+    if(empty(note))return make(28,'Review the inspection','Read the inspection result, then click Fill example.',fillButton(),note);
+    return make(29,'Review the inspection','Click Mark inspection reviewed.',review);
+   }
+   const note=field('verification_notes');
+   if(empty(note))return make(final?44:30,'Review the work',final?'Check the photo and findings, then click Fill example.':'Check the photos and dates, then click Fill example.',fillButton(),note);
+   if(final)return make(45,'Close the case','Click Approve and close to finish the case.',button('Approve and close'));
+   return make(31,'Schedule the follow-up','Click Approve and schedule inspection.',button('Approve and schedule inspection'));
   }
   if(last){
    const followup=!!last.followup_of;
