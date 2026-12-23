@@ -46,7 +46,8 @@ The green bar at the top shows one step at a time. You can follow it, or use the
 
 - Show me scrolls to the next control. An amber outline and arrow mark it.
 - Fill example fills the empty fields on the screen. It does not change text you typed.
-- Demo controls opens the other buttons: switch role, Use sample photo, Advance to inspection date, Hide guide and Reset demo. It also shows the demo date.
+- Demo controls opens the other buttons: switch role, Use sample photo, Advance to inspection date and Hide guide. It also shows the demo date.
+- Reset demo clears saved progress and starts again from step 1. Use it before each new visitor on a shared computer.
 - When the next step needs one of those buttons, the bar shows it directly.
 
 You can also sign in and out normally and use your own photos.

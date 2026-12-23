@@ -137,11 +137,13 @@
  }
  function mount(){
   const bar=document.getElementById('demo-toolbar');if(!bar){setTimeout(mount,100);return;}
-  const hint=document.getElementById('demo-hint'),show=document.getElementById('demo-show-step'),toggle=document.getElementById('demo-guide-toggle'),badge=document.getElementById('demo-step'),direct=document.getElementById('demo-direct'),fill=document.getElementById('demo-fill'),panel=document.getElementById('demo-panel');
+  const hint=document.getElementById('demo-hint'),show=document.getElementById('demo-show-step'),toggle=document.getElementById('demo-guide-toggle'),badge=document.getElementById('demo-step'),direct=document.getElementById('demo-direct'),fill=document.getElementById('demo-fill'),panel=document.getElementById('demo-panel'),resetButton=document.getElementById('demo-reset');
   // Write only real changes, because the page observer also sees the bar.
   const set=(e,key,value)=>{if(e[key]!==value)e[key]=value;};
   function showDirect(action){
    set(direct,'hidden',!action);set(show,'hidden',!!action||paused);set(fill,'hidden',!!action);
+   // The last step shows Reset demo as the main button, so hide the usual one.
+   set(resetButton,'hidden',action==='reset');
    if(action&&direct.dataset.action!==action){direct.dataset.action=action;direct.textContent=directLabels[action];}
   }
   toggle.textContent=paused?'Resume guide':'Hide guide';
