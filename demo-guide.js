@@ -1,4 +1,4 @@
-/* Step-specific guidance over the unchanged product UI. No automatic approvals. */
+/* Shows one step at a time over the real screens. It never approves anything by itself. */
 (() => {
  const demo=window.BioGuardDemo;
  let target=null,step=null,paused=localStorage.getItem('bioguard-demo-guide-paused')==='1';
@@ -68,10 +68,10 @@
    return make(3,'Plant photo','Go back to the photo screen to report a plant.',button('Report a plant','Back'));
   }
   if(r.status==='completed'){
-   if(user.role!=='management')return role('Management',35,'Click Management to review the closed case and download its demo PDF.');
-   if(!detail())return openReport(35);
-   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(36,'Walkthrough complete','You completed the whole workflow. Use Reset demo to try again, or explore the closed record.','reset');
-   return make(35,'Closed case','Click Download PDF for a browser-generated demo summary. The real product export also includes its full evidence appendix.',document.querySelector('#detail a[download]'));
+   if(user.role!=='management')return role('Management',46,'Case closed. Switch to Management for the report.');
+   if(!detail())return openReport(46);
+   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(47,'Finished','You finished the demo. Reset it to start again.','reset');
+   return make(46,'Closed case','Click Download case report (PDF).',document.querySelector('#detail a[download]'));
   }
   if(!last){
    if(r.status==='closed'||r.status==='cancelled')return make(14,'Closed report','This report is closed. Reset the demo to try the full example.','reset');
@@ -132,7 +132,7 @@
    if(!image('Replanting evidence preview')&&!checked(button('Removal done, planting pending')))return make(24,'Planting photo','Click Use sample photo again to add the planting photo.','photo');
    return make(25,'Send the work','Click Send to Management.',send);
   }
-  return make(1,'Explore','Open a report to continue the guided example. Reset demo starts a clean walkthrough.','reset');
+  return make(1,'Explore','Reset the demo to start the example again.','reset');
  }
  function mount(){
   const bar=document.getElementById('demo-toolbar');if(!bar){setTimeout(mount,100);return;}
