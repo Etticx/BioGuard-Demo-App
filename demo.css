@@ -1,16 +1,65 @@
-#demo-toolbar{position:fixed;inset:0 0 auto 0;z-index:99999;background:#edf3e9;color:#1e2822;padding:10px 20px;border-bottom:1px solid #b4c9ac;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 2px 8px #18332112}#demo-toolbar .demo-title{font-size:15px;font-weight:700;display:inline;margin-right:14px;color:#235b42}#demo-toolbar .demo-notice{font-size:12px}#demo-toolbar .demo-controls{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#demo-toolbar button{font:600 12px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #b4c9ac;border-radius:7px;background:white;color:#235b42;padding:6px 10px;cursor:pointer}#demo-toolbar button:hover{background:#235b42;color:white}#demo-toolbar button:focus-visible{outline:3px solid #235b42;outline-offset:2px}#demo-hint{margin:3px 0;font-weight:600}#demo-clock{font-size:11px;color:#4e6152}#root{padding-top:var(--demo-bar-height,150px)!important;box-sizing:border-box}.demo-management{padding-top:var(--demo-bar-height,150px)}@media(max-width:500px){#demo-toolbar{padding:8px 12px}#demo-toolbar .demo-notice{display:block}#demo-toolbar .demo-controls{gap:4px}#demo-toolbar button{font-size:11px;padding:5px 8px}#demo-clock{display:none}}@media print{#demo-toolbar{display:none}#root,.demo-management{padding-top:0!important}}
-.demo-next-target{outline:3px solid #c16a13!important;outline-offset:4px!important;box-shadow:0 0 0 7px #f2b96844!important}#demo-guide-arrow{position:fixed;z-index:100002;pointer-events:none;filter:drop-shadow(0 2px 2px #ffffff);line-height:0}#demo-guide-arrow[hidden]{display:none}#demo-toolbar #demo-show-step{background:#235b42;color:#fff;border-color:#235b42}#demo-hint{max-width:1150px;line-height:1.5}#demo-toolbar button:disabled{opacity:.5;cursor:default}@media(prefers-reduced-motion:reduce){.demo-next-target{transition:none!important}}@media print{#demo-guide-arrow{display:none}.demo-next-target{outline:none!important;box-shadow:none!important}}
+/* Demo guide bar. Colours match the BioGuard theme. */
+#demo-toolbar{position:fixed;inset:0 0 auto 0;z-index:99999;box-sizing:border-box;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:14px 20px;background:#edf3e9;color:#1e2822;border-bottom:2px solid #7b8d80;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#demo-toolbar [hidden]{display:none!important}
+#demo-toolbar p{margin:0}
+#demo-toolbar .demo-main-controls{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#demo-toolbar .demo-step-line{flex:1 1 340px;display:flex;align-items:center;gap:14px}
+#demo-step{flex:none;padding:6px 12px;border-radius:8px;background:#235b42;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
+#demo-toolbar #demo-hint{font-size:19px;font-weight:600;line-height:1.35}
+#demo-toolbar .demo-controls,#demo-toolbar .demo-panel-row{display:flex;flex-wrap:wrap;gap:8px}
+#demo-toolbar .demo-notice{flex-basis:100%;font-size:14px;color:#4e5750}
 
-#demo-toolbar .demo-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-#demo-toolbar .demo-disclosure{flex:0 1 440px;border:1px solid #e3a6a6;border-left:4px solid #b42323;border-radius:8px;background:#fff1f0;color:#8b1e1e;padding:8px 11px;font-size:11px;line-height:1.4}
-#demo-toolbar .demo-disclosure strong{display:block;font-size:12px;letter-spacing:.3px;color:#a21e1e}
-#demo-toolbar .demo-disclosure span{display:block;margin:3px 0}
+#demo-toolbar button{box-sizing:border-box;min-height:46px;margin:0;padding:8px 16px;border:1px solid #7b8d80;border-radius:12px;background:#fff;color:#235b42;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+#demo-toolbar button:hover{background:#eaf0e7}
+#demo-toolbar button:focus-visible{outline:3px solid #235b42;outline-offset:2px}
+#demo-toolbar button:disabled{opacity:.5;cursor:default}
+#demo-toolbar #demo-show-step,#demo-toolbar #demo-direct,#demo-toolbar button[aria-pressed="true"]{background:#235b42;border-color:#235b42;color:#fff}
+#demo-toolbar #demo-show-step:hover,#demo-toolbar #demo-direct:hover{background:#1b4934}
+
+/* The rest of the controls open over the page, so the page does not jump. */
+#demo-panel{position:absolute;top:100%;right:0;box-sizing:border-box;width:min(560px,100%);max-height:calc(100vh - var(--demo-bar-height,150px));overflow:auto;display:grid;gap:10px;padding:18px 20px;background:#fff;border:2px solid #7b8d80;border-top:0;border-radius:0 0 14px 14px;box-shadow:0 8px 20px #18332126}
+#demo-panel strong{font-size:16px}
+#demo-toolbar #demo-panel-status{font-weight:600;color:#785b24}#demo-panel-status:empty{display:none}
+#demo-toolbar #demo-clock{font-size:15px;color:#4e5750}
+
+#demo-toolbar .demo-disclosure{flex:0 0 330px;box-sizing:border-box;border:1px solid #e3a6a6;border-left:4px solid #b42323;border-radius:8px;background:#fff1f0;color:#8b1e1e;padding:8px 11px;font-size:13px;line-height:1.4}
+#demo-toolbar .demo-disclosure strong{display:block;font-size:13px;color:#a21e1e}
+#demo-toolbar .demo-disclosure span{display:block;margin:2px 0}
 #demo-toolbar .demo-disclosure a{color:#8b1e1e;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 #demo-toolbar .demo-disclosure a:focus-visible{outline:2px solid #a21e1e;outline-offset:3px}
-@media(max-width:760px){#demo-toolbar .demo-header{flex-direction:column;gap:7px}#demo-toolbar .demo-disclosure{flex:auto;box-sizing:border-box;width:100%;padding:6px 9px}}
 
-/* Keep the notice beside all controls instead of making a tall heading row. */
-#demo-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
-#demo-toolbar .demo-main-controls{flex:1;min-width:0}
-#demo-toolbar .demo-disclosure{flex:0 0 360px;box-sizing:border-box}
-@media(max-width:1100px){#demo-toolbar{flex-direction:column;gap:7px}#demo-toolbar .demo-main-controls{width:100%}#demo-toolbar .demo-disclosure{flex:auto;width:100%;padding:6px 9px}#demo-toolbar .demo-disclosure strong,#demo-toolbar .demo-disclosure span,#demo-toolbar .demo-disclosure a{display:inline}#demo-toolbar .demo-disclosure span{margin:0 6px}}
+/* Highlight for the next control. */
+.demo-next-target{outline:3px solid #c16a13!important;outline-offset:4px!important;box-shadow:0 0 0 7px #f2b96844!important}
+#demo-toolbar .demo-next-target{outline-offset:2px!important;box-shadow:none!important}
+#demo-guide-arrow{position:fixed;z-index:100002;pointer-events:none;filter:drop-shadow(0 2px 2px #ffffff);line-height:0}
+#demo-guide-arrow[hidden]{display:none}
+
+/* Keep the page below the bar. */
+#root{padding-top:var(--demo-bar-height,150px)!important;box-sizing:border-box}
+.demo-management{padding-top:var(--demo-bar-height,150px)}
+
+/* Full-screen dialogs such as the map also start below the bar. */
+[role="dialog"][aria-modal="true"]:not(dialog){top:var(--demo-bar-height,150px)!important}
+
+@media(max-width:1100px){
+ #demo-toolbar{flex-direction:column-reverse;gap:8px}
+ #demo-toolbar .demo-main-controls{width:100%;flex:none}
+ #demo-toolbar .demo-disclosure{flex:none;width:100%;display:flex;flex-wrap:wrap;gap:0 10px;padding:5px 9px}
+ #demo-toolbar .demo-disclosure span{display:none}
+}
+@media(max-width:500px){
+ #demo-toolbar{padding:8px 12px;gap:6px}
+ #demo-toolbar .demo-main-controls{gap:6px}
+ #demo-toolbar .demo-step-line{flex-basis:100%;align-items:flex-start;gap:10px}
+ #demo-toolbar #demo-hint{padding-top:1px}
+ #demo-step{padding:5px 9px;font-size:14px}
+ #demo-toolbar #demo-hint{font-size:17px;line-height:1.3}
+ #demo-toolbar .demo-controls{width:100%;flex-wrap:nowrap;gap:6px}
+ #demo-toolbar .demo-controls button{flex:1 1 auto;min-height:44px;padding:6px 8px;font-size:15px}
+ #demo-toolbar .demo-notice{font-size:13px;line-height:1.3}
+ #demo-toolbar .demo-disclosure{padding:3px 8px;font-size:11px;line-height:1.35}
+ #demo-toolbar .demo-disclosure strong{font-size:11px}
+ #demo-panel{padding:14px 12px}
+}
+@media(prefers-reduced-motion:reduce){.demo-next-target{transition:none!important}}
+@media print{#demo-toolbar,#demo-guide-arrow{display:none}#root,.demo-management{padding-top:0!important}.demo-next-target{outline:none!important;box-shadow:none!important}}

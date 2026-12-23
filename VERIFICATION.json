@@ -33,9 +33,14 @@
   "hosting": "Static site root; no build command",
   "external_map_tiles": "OpenStreetMap (internet required)",
   "guided_walkthrough": {
-    "highlighted_actions_to_pdf": 49,
     "browser_errors": 0,
-    "phone_highlight_pointer_scroll_hide_resume": "passed"
+    "phone_highlight_pointer_scroll_hide_resume": "passed",
+    "numbered_steps": 47,
+    "widths_checked": [
+      1280,
+      412
+    ],
+    "map_tiles": "stand-in tiles used during this check"
   },
   "github_pages": {
     "base_path": "/BioGuard-Demo-App",
