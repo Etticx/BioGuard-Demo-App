@@ -11,8 +11,10 @@
  const field=name=>[...document.querySelectorAll(`[name="${name}"]`)].find(visible);
  const checked=e=>e&&(e.checked||text(e).endsWith(' (Selected)')||['aria-selected','aria-checked','aria-pressed'].some(a=>e.getAttribute(a)==='true'));
  const image=label=>document.querySelector(`[aria-label="${label}"],img[alt="${label}"]`);
- const make=(number,phase,message,element)=>({number,phase,message,element});
- const role=(name,number,message)=>make(number,'Switch role',message,tool(name));
+ const make=(number,phase,message,element,at)=>({number,phase,message,element,at});
+ const role=(name,number,message)=>make(number,'Switch role',message,name.toLowerCase());
+ // These steps use a button from the closed panel, so the bar shows that one button directly.
+ const directLabels={grounds:'Switch to Grounds',management:'Switch to Management',ecology:'Switch to Ecology',photo:'Use sample photo',date:'Advance to inspection date',reset:'Reset demo'};
  function openReport(number){return make(number,'Management', 'Click the '+demo.state.reports[0].reference+' report in the left-hand list to open its details.',controls().find(e=>e.getAttribute('aria-label')?.startsWith(demo.state.reports[0].reference+':')));}
  function detail(){return !!document.querySelector('#detail h2');}
  function ecologyDetails(number,followup){
@@ -41,12 +43,12 @@
    if(button('Report sighting'))return make(5,'Grounds identification','The sample result is Mimosa pudica. Click Report sighting to add its location and details.',button('Report sighting'));
    if(controls().some(e=>e.getAttribute('aria-label')==='Identify plant'))return make(4,'Grounds identification','Click Identify. This demo displays a fixed Mimosa pudica example; it does not classify your image.',controls().find(e=>e.getAttribute('aria-label')==='Identify plant'));
    if(button('Back'))return make(3,'Grounds','Click Back to return to the plant photo screen and begin the report.',button('Back'));
-   return make(3,'Grounds photo','Click Use sample photo to load the demo image into the original photo picker. You can choose your own image instead.',tool('Use sample photo'));
+   return make(3,'Grounds photo','Click Use sample photo to load the demo image into the original photo picker. You can choose your own image instead.','photo');
   }
   if(r.status==='completed'){
    if(user.role!=='management')return role('Management',35,'Click Management to review the closed case and download its demo PDF.');
    if(!detail())return openReport(35);
-   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(36,'Walkthrough complete','You completed the whole workflow. Use Reset demo to try again, or explore the closed record.',tool('Reset demo'));
+   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(36,'Walkthrough complete','You completed the whole workflow. Use Reset demo to try again, or explore the closed record.','reset');
    return make(35,'Closed case','Click Download PDF for a browser-generated demo summary. The real product export also includes its full evidence appendix.',document.querySelector('#detail a[download]'));
   }
   if(!last){
@@ -72,14 +74,14 @@
    const followup=!!last.followup_of;
    if(user.role!=='ecology')return role('Ecology',followup?29:15,'Click Ecology to '+(followup?'open the linked follow-up inspection.':'carry out the assigned inspection and restoration work.'));
    const opening=ecologyDetails(followup?29:16,followup);if(opening)return opening;
-   if(followup&&last.due_on!==demo.day())return make(29,'Scheduled inspection','This visit is locked until '+last.due_on+'. Click Advance to inspection date to simulate that date. No real computer clock is changed.',tool('Advance to inspection date'));
+   if(followup&&last.due_on!==demo.day())return make(29,'Scheduled inspection','This visit is locked until '+last.due_on+'. Click Advance to inspection date to simulate that date. No real computer clock is changed.','date');
    if(last.status==='assigned')return make(followup?30:17,'Accept the job','Click Accept job. This opens the fields for '+(followup?'the scheduled follow-up findings.':'the initial inspection and restoration evidence.'),button('Accept job'));
    if(followup){
     if(!checked(button('Not observed')))return make(31,'Follow-up findings','For the successful sample, choose Not observed: the target invasive plant has not reappeared.',button('Not observed'));
     if(!checked(button('Healthy')))return make(31,'Follow-up findings','Choose Healthy to record that the sample replacement planting is doing well.',button('Healthy'));
     if(!checked(button('No')))return make(31,'Follow-up findings','Choose No for other suspected invasive plants in this successful example.',button('No'));
     if(!input('Visit note')?.value.trim())return make(31,'Follow-up evidence','Click Fill example fields to add a visit note. The visit date is fixed to the inspection date.',tool('Fill example'));
-    if(!image('Removal or visit evidence preview'))return make(31,'Follow-up evidence','Click Use sample photo to add the current-site evidence image, or choose a photo yourself.',tool('Use sample photo'));
+    if(!image('Removal or visit evidence preview'))return make(31,'Follow-up evidence','Click Use sample photo to add the current-site evidence image, or choose a photo yourself.','photo');
     return make(31,'Submit follow-up','Click Send to management. Management must review these findings before the case can close.',button('Send to management'));
    }
    if(!last.inspections?.length){
@@ -90,39 +92,52 @@
    const removed=document.querySelector('[role="checkbox"][aria-label="Removal completed as instructed"]');
    if(removed&&!checked(removed))return make(21,'Restoration evidence','After reviewing the sample work instructions, tick Removal completed as instructed.',removed);
    if(!input('Quantity planted')?.value||!input('Visit note')?.value.trim())return make(21,'Restoration details','Click Fill example fields to enter the planted quantity and visit note. Check the removal and planting dates.',tool('Fill example'));
-   if(!image('Removal or visit evidence preview'))return make(22,'Removal photo','Click Use sample photo once to fill the removal evidence image. This is an illustrative image, not proof of field work.',tool('Use sample photo'));
-   if(!image('Replanting evidence preview'))return make(22,'Replanting photo','Click Use sample photo again to fill the separate replanting evidence image.',tool('Use sample photo'));
+   if(!image('Removal or visit evidence preview'))return make(22,'Removal photo','Click Use sample photo once to fill the removal evidence image. This is an illustrative image, not proof of field work.','photo');
+   if(!image('Replanting evidence preview'))return make(22,'Replanting photo','Click Use sample photo again to fill the separate replanting evidence image.','photo');
    return make(22,'Submit restoration','Click Send to management to submit the completed removal and replanting evidence for review.',button('Send to management'));
   }
-  return make(1,'Explore','Open a report to continue the guided example. Reset demo starts a clean walkthrough.',tool('Reset demo'));
+  return make(1,'Explore','Open a report to continue the guided example. Reset demo starts a clean walkthrough.','reset');
  }
  function mount(){
   const bar=document.getElementById('demo-toolbar');if(!bar){setTimeout(mount,100);return;}
-  const hint=document.getElementById('demo-hint'),show=document.getElementById('demo-show-step'),toggle=document.getElementById('demo-guide-toggle');toggle.textContent=paused?'Resume guide':'Hide guide';
+  const hint=document.getElementById('demo-hint'),show=document.getElementById('demo-show-step'),toggle=document.getElementById('demo-guide-toggle'),badge=document.getElementById('demo-step'),direct=document.getElementById('demo-direct'),fill=document.getElementById('demo-fill'),panel=document.getElementById('demo-panel');
+  // Write only real changes, because the page observer also sees the bar.
+  const set=(e,key,value)=>{if(e[key]!==value)e[key]=value;};
+  function showDirect(action){
+   set(direct,'hidden',!action);set(show,'hidden',!!action||paused);set(fill,'hidden',!!action);
+   if(action&&direct.dataset.action!==action){direct.dataset.action=action;direct.textContent=directLabels[action];}
+  }
+  toggle.textContent=paused?'Resume guide':'Hide guide';
   const arrow=document.createElement('div');arrow.id='demo-guide-arrow';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg width="30" height="34" viewBox="0 0 30 34"><path d="M15 2v25M5 19l10 11 10-11" fill="none" stroke="#b45a00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.body.append(arrow);
   function position(){
-   if(paused||!visible(target)){arrow.hidden=true;return;}
+   if(paused||!panel.hidden||!visible(target)){set(arrow,'hidden',true);return;}
    const r=target.getBoundingClientRect(),height=bar.getBoundingClientRect().bottom,inside=!!target.closest('#demo-toolbar');
-   if(inside||r.bottom<height+10||r.top>innerHeight-15){arrow.hidden=true;return;}
-   arrow.hidden=false;
+   if(inside||r.bottom<height+10||r.top>innerHeight-15){set(arrow,'hidden',true);return;}
+   set(arrow,'hidden',false);
    if(innerWidth-r.right>42){arrow.style.transform='rotate(90deg)';arrow.style.left=(r.right+6)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
    else if(r.left>42){arrow.style.transform='rotate(-90deg)';arrow.style.left=(r.left-36)+'px';arrow.style.top=Math.max(height+3,r.top+r.height/2-17)+'px';}
    else{arrow.style.transform='none';arrow.style.left=Math.max(8,Math.min(innerWidth-38,r.right-34))+'px';arrow.style.top=Math.max(height+3,r.top-38)+'px';}
   }
-  function update(){
-   if(paused){target?.classList.remove('demo-next-target');target=null;arrow.hidden=true;if(!show.disabled)show.disabled=true;const note='Guide paused. Click Resume guide for precise instructions and highlights.';if(hint.textContent!==note)hint.textContent=note;return;}
-   step=next();if(target!==step.element){target?.classList.remove('demo-next-target');target=step.element||null;target?.classList.add('demo-next-target');}if(target&&!target.classList.contains('demo-next-target'))target.classList.add('demo-next-target');
-   const note='Next - '+step.phase+': '+step.message;if(hint.textContent!==note)hint.textContent=note;
-   bar.dataset.guideStep=String(step.number);bar.dataset.guidePhase=step.phase;if(show.disabled!==!target)show.disabled=!target;position();
+  function mark(element){
+   if(target!==element){target?.classList.remove('demo-next-target');target=element;}
+   if(target&&!target.classList.contains('demo-next-target'))target.classList.add('demo-next-target');
   }
-  show.addEventListener('click',()=>{if(!target)return;target.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});setTimeout(position,400);});
+  function update(){
+   if(paused){mark(null);showDirect(null);set(badge,'hidden',true);set(hint,'textContent','The guide is hidden. Open Demo controls to resume it.');position();return;}
+   step=next();
+   const action=typeof step.element==='string'?step.element:null;showDirect(action);mark(action?direct:step.element||null);
+   set(badge,'hidden',false);set(badge,'textContent','Step '+step.number);set(hint,'textContent',step.message);
+   if(bar.dataset.guideStep!==String(step.number))bar.dataset.guideStep=String(step.number);if(bar.dataset.guidePhase!==step.phase)bar.dataset.guidePhase=step.phase;
+   set(show,'disabled',!target);position();
+  }
+  show.addEventListener('click',()=>{const place=step?.at||target;if(!place)return;place.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});(place.querySelector('input')||place).focus?.({preventScroll:true});setTimeout(position,400);});
   toggle.addEventListener('click',()=>{paused=!paused;localStorage.setItem('bioguard-demo-guide-paused',paused?'1':'0');toggle.textContent=paused?'Resume guide':'Hide guide';update();});
   let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(update,100);};
-  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-selected','aria-checked','aria-pressed','disabled']});
+  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-selected','aria-checked','aria-pressed','aria-disabled','disabled','hidden']});
   document.addEventListener('input',schedule,true);document.addEventListener('change',schedule,true);document.addEventListener('click',schedule,true);
   document.addEventListener('click',e=>{if(e.target.closest?.('#detail a[download]')&&demo.state.reports[0])localStorage.setItem('bioguard-demo-guide-pdf:'+demo.state.reports[0].id,'1');},true);
-  window.addEventListener('bioguard:demo-state',schedule);window.addEventListener('scroll',position,true);window.addEventListener('resize',position);update();
+  window.addEventListener('bioguard:demo-state',schedule);window.addEventListener('bioguard:demo-panel',schedule);window.addEventListener('scroll',position,true);window.addEventListener('resize',position);update();
  }
  mount();
 })();
