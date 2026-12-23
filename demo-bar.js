@@ -70,7 +70,15 @@
   const status=make('p','demo-panel-status');status.setAttribute('role','status');
   const roleTitle=make('strong','demo-role-title','Switch role'),roleRow=make('div');roleRow.className='demo-panel-row';roleRow.setAttribute('role','group');roleRow.setAttribute('aria-labelledby','demo-role-title');
   const roleButtons=roles.map(([key,label])=>{const b=button(label,()=>demo.login(key));b.dataset.role=key;return b;});roleRow.append(...roleButtons);
-  const usePhoto=()=>{if(sample())open(false);else{open(true);status.textContent='Open a screen with a Choose photo button first.';}};
+  // The browser needs a moment to prepare the photo, so stop a second click until it shows.
+  function waitForPhoto(before){
+   direct.disabled=true;if(direct.dataset.action==='photo')direct.textContent='Adding photo...';
+   const started=performance.now(),timer=setInterval(()=>{
+    if(document.images.length===before&&performance.now()-started<5000)return;
+    clearInterval(timer);direct.disabled=false;if(direct.dataset.action==='photo')direct.textContent='Use sample photo';
+   },150);
+  }
+  const usePhoto=()=>{const before=document.images.length;if(sample()){open(false);waitForPhoto(before);}else{open(true);status.textContent='Open a screen with a Choose photo button first.';}};
   const goToDate=()=>{const waiting=demo.state.reports.some(r=>r.work_items.some(w=>w.followup_of&&!['verified','cancelled'].includes(w.status)));if(waiting)demo.advance();else{open(true);status.textContent='A follow-up inspection is not scheduled yet.';}};
   const reset=()=>{if(confirm('Clear the demo reports and photos in this browser?'))demo.reset();};
   const actions={photo:usePhoto,date:goToDate,reset,grounds:()=>demo.login('grounds'),management:()=>demo.login('management'),ecology:()=>demo.login('ecology')};
