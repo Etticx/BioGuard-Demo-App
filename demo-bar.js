@@ -39,12 +39,15 @@
  HTMLInputElement.prototype.click=function(){if(this.type!=='file'||!window.__demoSamplePhoto)return originalClick.call(this);window.__demoSamplePhoto=false;const input=this;demo.realFetch('/BioGuard-Demo-App/samples/mimosa.jpg').then(r=>r.blob()).then(blob=>{const transfer=new DataTransfer();transfer.items.add(new File([blob],'demo-mimosa.jpg',{type:'image/jpeg'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));}).catch(()=>originalClick.call(input));};
  const originalDispatch=HTMLInputElement.prototype.dispatchEvent;
  HTMLInputElement.prototype.dispatchEvent=function(event){if(this.type==='file'&&event.type==='click'&&window.__demoSamplePhoto){this.click();return true;}return originalDispatch.call(this,event);};
- let sampleStep=0;
+ const nameOf=e=>e.getAttribute('aria-label')||e.textContent.trim();
+ const shownImage=label=>!!document.querySelector(`[aria-label="${label}"],img[alt="${label}"]`);
+ const choosers=()=>[...document.querySelectorAll('button,[role="button"]')].filter(b=>!b.closest('#demo-toolbar')&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&visible(b)&&(/choose.*(photo|image)/i.test(nameOf(b))||/choose.*(photo|image)/i.test(b.textContent)));
  function sample(){
-  const candidates=[...document.querySelectorAll('button,[role=button]')].filter(b=>!b.closest('#demo-toolbar')&&!b.disabled&&b.offsetParent!==null);
-  const choices=candidates.filter(b=>/choose.*(photo|image)/i.test(b.textContent));const target=choices[sampleStep%Math.max(choices.length,1)];if(target)sampleStep++;
-  if(!target){document.getElementById('demo-hint').textContent='Open a photo selection screen first. This fills the next visible Choose photo action.';return;}
-  window.__demoSamplePhoto=true;target.click();
+  const all=choosers();
+  // Fill the removal or visit photo first, then the replanting photo.
+  const target=all.find((b,i)=>!shownImage(/replanting/i.test(nameOf(b))||i===1?'Replanting evidence preview':'Removal or visit evidence preview'))||all[0];
+  if(!target)return false;
+  window.__demoSamplePhoto=true;setTimeout(()=>{window.__demoSamplePhoto=false;},3000);target.click();return true;
  }
  function guidance(){
   const r=demo.state.reports[0],jobs=r?.work_items||[],last=jobs.at(-1);
@@ -61,7 +64,7 @@
   const title=document.createElement('div');title.className='demo-title';title.textContent='BioGuard interactive demo';
   const notice=document.createElement('span');notice.textContent='Frontend only · Sample identification and AI plans · No real reports sent';notice.className='demo-notice';
   const row=document.createElement('div');row.className='demo-controls';
-  row.append(button('Grounds',()=>demo.login('grounds')),button('Management',()=>demo.login('management')),button('Ecology',()=>demo.login('ecology')),button('Fill example fields',fillFields),button('Use sample photo',sample),button('Advance to inspection date',()=>demo.advance()),button('Reset demo',()=>{if(confirm('Clear this browser’s demo progress and sample photos?'))demo.reset();}));
+  row.append(button('Grounds',()=>demo.login('grounds')),button('Management',()=>demo.login('management')),button('Ecology',()=>demo.login('ecology')),button('Fill example fields',fillFields),button('Use sample photo',()=>{if(!sample())document.getElementById('demo-hint').textContent='Open a screen with a Choose photo button first.';}),button('Advance to inspection date',()=>demo.advance()),button('Reset demo',()=>{if(confirm('Clear this browser’s demo progress and sample photos?'))demo.reset();}));
   const hint=document.createElement('p');hint.id='demo-hint';hint.setAttribute('aria-live','polite');
   const clock=document.createElement('small');clock.id='demo-clock';
   const header=document.createElement('div');header.className='demo-header';
