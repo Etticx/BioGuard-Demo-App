@@ -38,7 +38,8 @@
  function openJob(number,followup){
   if(heading('Job details')||button('Accept job','Send to Management','Send inspection result','Save draft'))return null;
   const group=tab(followup?'Upcoming':'Active'),name=followup?'Upcoming':'Active';
-  if(group&&!checked(group))return make(number,'Ecology','Click '+name+' to find the job.',group);
+  const known=['Active','Upcoming','In review','Past'].some(label=>checked(tab(label)));
+  if(group&&!checked(group)&&(known||!button('Open job')))return make(number,'Ecology','Click '+name+' to find the job.',group);
   if(button('Open job'))return make(number,'Ecology',followup?'Click Open job to see the follow-up inspection.':'Click Open job to see the instructions.',button('Open job'));
   if(group)return make(number,'Ecology','Loading the job. This takes a moment.',null);
   return make(number,'Ecology','Go back to the job list.',button('Back to jobs','Back'));
