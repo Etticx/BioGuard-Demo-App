@@ -2,19 +2,37 @@
  const demo=window.BioGuardDemo;
  function button(label,action){const b=document.createElement('button');b.textContent=label;b.type='button';b.addEventListener('click',action);return b;}
  function fill(input,value){const proto=input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:input.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+ const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+ const picked=label=>!!document.querySelector(`[role="radio"][aria-label="${label}"][aria-checked="true"]`);
+ // Each note matches the job on screen, so the example record reads like a real one.
+ function exampleNote(label){
+  const user=demo.state.user,shown=document.getElementById('detail')?.textContent||'';
+  const report=demo.state.reports.find(r=>shown.includes(r.reference))||demo.state.reports[0],followup=!!report?.work_items.at(-1)?.followup_of;
+  if(label.includes('problem')||label.includes('obstacle'))return 'Path is flooded today. We need a new visit date.';
+  if(label.includes('inspection_review_'))return 'Inspection is complete. No extra plants to assign.';
+  if(label.includes('verification_notes'))return followup?'No regrowth and healthy replacements. Ready to close.':'Photos and dates match the approved plan.';
+  if(label.includes('visit note'))return followup?'No regrowth. All three replacement plants have new leaves.':'Removed the whole plant with roots. Planted three replacements.';
+  if(label.includes('inspection note')||(user?.role==='ecology'&&!label.trim()))return picked('Unable to inspect')?'Path is flooded today. We need a new visit date.':picked('Yes, more plants found')?'More plants found beside the path. Each one is pinned below.':'Checked both path edges in the marked block. No other plants seen.';
+  if(label.includes('note (optional)')&&user?.role==='ground')return 'Growing along the path edge, close to the mall walkway.';
+  return '';
+ }
  function fillFields(){
   for(const input of document.querySelectorAll('input,textarea,select')){
+   if(['file','checkbox','radio','hidden'].includes(input.type)||input.disabled||input.readOnly||!visible(input)||input.closest('#demo-toolbar'))continue;
    const label=((input.getAttribute('aria-label')||'')+' '+(input.name||'')+' '+(input.closest('label')?.textContent||'')).toLowerCase();
-   if(input.type==='file'||input.type==='checkbox'||input.type==='password'||input.disabled)continue;
-   if(input.tagName==='SELECT'){if(input.name==='assigned_team_id')fill(input,'ecology-team');continue;}
-   if(label.includes('site or block'))fill(input,'Near Elmina Lake');
-   else if(label.includes('nearby landmark'))fill(input,'Vegetated path beside Elmina Lakeside Mall');
-   else if(label.includes('username'))fill(input,'grounds');
-   else if(label.includes('quantity'))fill(input,'3');
-   else if(input.type==='date'||label.includes('yyyy-mm-dd')){if(!input.value)fill(input,demo.day());}
-   else if(label.includes('note')||label.includes('problem')||input.tagName==='TEXTAREA')fill(input,'Demo: checked the assigned location and recorded the requested work and photo evidence.');
+   if(input.type==='password'){if(!demo.state.user)fill(input,'123');continue;}
+   if(label.includes('username')){if(!demo.state.user)fill(input,'grounds');continue;}
+   // Text that is already there, such as the prepared plan, stays as it is.
+   if(input.value.trim())continue;
+   let value='';
+   if(input.tagName==='SELECT'){if(input.name==='assigned_team_id')value='ecology-team';}
+   else if(input.type==='date')value=demo.day();
+   else if(label.includes('site or block'))value='Near Elmina Lake';
+   else if(label.includes('nearby landmark'))value='Path beside Elmina Lakeside Mall';
+   else if(label.includes('quantity'))value='3';
+   else value=exampleNote(label);
+   if(value)fill(input,value);
   }
-  for(const input of document.querySelectorAll('input[type=password]'))fill(input,'123');
  }
  // Feed a local sample file through the original Expo image picker, using its normal change event.
  const originalClick=HTMLInputElement.prototype.click;
