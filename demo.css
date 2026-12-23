@@ -57,3 +57,5 @@
  #demo-toolbar .demo-disclosure strong{font-size:11px}
  #demo-panel{padding:14px 12px}
 }
+@media(prefers-reduced-motion:reduce){.demo-next-target{transition:none!important}}
+@media print{#demo-toolbar,#demo-guide-arrow{display:none}#root,.demo-management{padding-top:0!important}.demo-next-target{outline:none!important;box-shadow:none!important}}
