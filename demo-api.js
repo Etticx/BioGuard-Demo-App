@@ -104,7 +104,7 @@
     save();return json(hydrate(r));
    }
    return fail('This action is not part of the demo.',422);
-  }catch(error){console.error('Demo simulation:',error);return fail('The demo could not finish this step. Try again, or choose Reset demo.');}
+  }catch(error){console.error('Demo simulation:',error);return fail(error.message.startsWith('The demo has run out')?error.message:'The demo could not finish this step. Try again, or choose Reset demo.');}
  };
  const simulatedFetch=window.fetch;window.fetch=async(input,options={})=>{const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();const writing=method!=='GET'&&method!=='HEAD';if(writing)window.__demoPending=(window.__demoPending||0)+1;try{return await simulatedFetch(input,options);}finally{if(writing)window.__demoPending--;}};
  // Client-generated, illustrative PDF summary; production exports contain the complete evidence appendix.
