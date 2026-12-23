@@ -39,21 +39,26 @@
  function next(){
   const r=demo.state.reports[0],user=demo.state.user,last=r?.work_items.at(-1);
   if(!user){
-   if(!input('Username')?.value||!input('Password')?.value)return make(1,'Login','Click Fill example fields to enter grounds / 123. You can also type these demo credentials yourself.',fillButton());
-   return make(2,'Login','Click Sign in to enter the Grounds workspace.',button('Sign in'));
+   if(!button('Sign in')&&!input('Username'))return make(1,'Login','Go back to the sign in screen.',button('Back','Back to sign in'));
+   const blank=empty(input('Username'),input('Password'));
+   if(blank)return make(1,'Login','Click Fill example to enter the demo sign in details.',fillButton(),blank);
+   return make(2,'Login','Click Sign in.',button('Sign in'));
   }
   if(!r){
-   if(user.role!=='ground')return role('Grounds',3,'Click Grounds to start by reporting a plant.');
-   if(button('Done'))return make(8,'Pin the location','Move the map under the red pin to the plant location. Then click Done to save that point.',button('Done'));
+   if(user.role!=='ground')return role('Grounds',3,'Switch to Grounds to report a plant.');
+   const useLocation=button('Use this location');
+   if(useLocation)return make(8,'Pin the location','Move the map until the pin is on the plant, then click Use this location.',useLocation);
    if(button('Submit report')){
-    if(!input('Site or block')?.value||!input('Nearby landmark')?.value)return make(6,'Grounds report','Click Fill example fields to enter the site, nearby landmark and note. You can edit those details afterwards.',fillButton());
-    if(button('Pin plant location'))return make(7,'Grounds report','Click Pin plant location. A map will open; position the red pin, then press Done.',button('Pin plant location'));
-    return make(9,'Grounds report','Click Submit report to send the photo, location and details to Management.',button('Submit report'));
+    const blank=empty(input('Site or block'),input('Nearby landmark'),input('Note (optional)'));
+    if(blank)return make(6,'Grounds report','Click Fill example to enter the place and a short note.',fillButton(),blank);
+    if(button('Pin plant location'))return make(7,'Grounds report','Click Pin plant location to open the map.',button('Pin plant location'));
+    return make(9,'Grounds report','Click Submit report to send it to Management.',button('Submit report'));
    }
-   if(button('Report sighting'))return make(5,'Grounds identification','The sample result is Mimosa pudica. Click Report sighting to add its location and details.',button('Report sighting'));
-   if(controls().some(e=>e.getAttribute('aria-label')==='Identify plant'))return make(4,'Grounds identification','Click Identify. This demo displays a fixed Mimosa pudica example; it does not classify your image.',controls().find(e=>e.getAttribute('aria-label')==='Identify plant'));
-   if(button('Back'))return make(3,'Grounds','Click Back to return to the plant photo screen and begin the report.',button('Back'));
-   return make(3,'Grounds photo','Click Use sample photo to load the demo image into the original photo picker. You can choose your own image instead.','photo');
+   if(button('Report sighting'))return make(5,'Plant result','The example result is Mimosa pudica. Click Report sighting.',button('Report sighting'));
+   if(button('Identify plant'))return make(4,'Plant photo','Click Identify plant to see the example result.',button('Identify plant'));
+   if(controls().some(e=>/choose.*photo/i.test(e.getAttribute('aria-label')||text(e))))return make(3,'Plant photo','Click Use sample photo to add a plant photo.','photo');
+   if(tab('Identifying'))return make(4,'Plant photo','Identifying the plant. This takes a moment.',null);
+   return make(3,'Plant photo','Go back to the photo screen to report a plant.',button('Report a plant','Back'));
   }
   if(r.status==='completed'){
    if(user.role!=='management')return role('Management',35,'Click Management to review the closed case and download its demo PDF.');
