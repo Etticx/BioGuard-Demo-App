@@ -4,10 +4,20 @@
  let target=null,step=null,paused=localStorage.getItem('bioguard-demo-guide-paused')==='1';
  const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
  const text=e=>(e?.textContent||'').trim().replace(/\s+/g,' ');
- const controls=()=>[...document.querySelectorAll('button,[role="button"],a')].filter(visible);
- const button=(label,toolbar=false)=>controls().find(e=>(text(e)===label||e.getAttribute('aria-label')===label||text(e).replace(/ \(Selected\)$/,'')===label)&&(toolbar?!!e.closest('#demo-toolbar'):!e.closest('#demo-toolbar')));
- const tool=label=>button(label,true);
- const input=label=>[...document.querySelectorAll('input,textarea')].find(e=>visible(e)&&e.getAttribute('aria-label')===label)||(label==='Inspection note'?[...document.querySelectorAll('textarea:not([aria-label])')].find(visible):null);
+ // A control matches by its accessible name or by the text on it. Case and a final full stop do not matter.
+ const plain=value=>(value||'').trim().replace(/\s+/g,' ').replace(/ \(selected\)$/i,'').replace(/\.$/,'').toLowerCase();
+ const nameIs=(e,label)=>plain(e.getAttribute('aria-label'))===plain(label)||plain(text(e))===plain(label);
+ const nameStarts=(e,label)=>plain(e.getAttribute('aria-label')).startsWith(plain(label))||plain(text(e)).startsWith(plain(label));
+ const inBar=e=>!!e.closest('#demo-toolbar');
+ const controls=()=>[...document.querySelectorAll('button,a,[role="button"],[role="radio"],[role="tab"],[role="checkbox"],[role="link"]')].filter(e=>visible(e)&&!inBar(e));
+ // A dialog such as the map covers the page, so look there first.
+ const pick=matches=>matches.find(e=>e.closest('[aria-modal="true"]'))||matches[0];
+ const button=(...labels)=>{for(const label of labels){const found=pick(controls().filter(e=>nameIs(e,label)));if(found)return found;}};
+ const tab=label=>pick(controls().filter(e=>nameStarts(e,label)));
+ const fillButton=()=>document.getElementById('demo-fill');
+ const input=label=>[...document.querySelectorAll('input,textarea')].find(e=>visible(e)&&!inBar(e)&&(plain(e.getAttribute('aria-label'))===plain(label)||plain(e.closest('label')?.textContent)===plain(label)))||(label==='Inspection note'?[...document.querySelectorAll('textarea:not([aria-label]):not([name])')].find(visible):null);
+ const heading=label=>[...document.querySelectorAll('h1,h2,h3,[role="heading"]')].some(e=>visible(e)&&nameIs(e,label));
+ const empty=(...fields)=>fields.find(e=>e&&!e.value.trim());
  const field=name=>[...document.querySelectorAll(`[name="${name}"]`)].find(visible);
  const checked=e=>e&&(e.checked||text(e).endsWith(' (Selected)')||['aria-selected','aria-checked','aria-pressed'].some(a=>e.getAttribute(a)==='true'));
  const image=label=>document.querySelector(`[aria-label="${label}"],img[alt="${label}"]`);
@@ -19,24 +29,24 @@
  function detail(){return !!document.querySelector('#detail h2');}
  function ecologyDetails(number,followup){
   if(button('Open job'))return make(number,'Ecology','Click Open job to view '+(followup?'the follow-up inspection.':'the assigned restoration job.'),button('Open job'));
-  if(![...document.querySelectorAll('h1,h2,[role="heading"]')].some(e=>text(e)==='Job details.')){
-   const tab=button(followup?'Upcoming inspections':'Active');
-   if(!tab&&button('Back'))return make(number,'Ecology','Click Back to return to My jobs and continue the assigned work.',button('Back'));
-   if(tab)return make(number,'Ecology',followup?'Click Upcoming inspections. The follow-up is separate from the approved restoration job.':'Click Active to find the assigned restoration job.',tab);
+  if(!heading('Job details')){
+   const group=tab(followup?'Upcoming':'Active');
+   if(!group&&button('Back'))return make(number,'Ecology','Click Back to return to My jobs and continue the assigned work.',button('Back'));
+   if(group)return make(number,'Ecology',followup?'Click Upcoming inspections. The follow-up is separate from the approved restoration job.':'Click Active to find the assigned restoration job.',group);
   }
   return null;
  }
  function next(){
   const r=demo.state.reports[0],user=demo.state.user,last=r?.work_items.at(-1);
   if(!user){
-   if(!input('Username')?.value||!input('Password')?.value)return make(1,'Login','Click Fill example fields to enter grounds / 123. You can also type these demo credentials yourself.',tool('Fill example'));
+   if(!input('Username')?.value||!input('Password')?.value)return make(1,'Login','Click Fill example fields to enter grounds / 123. You can also type these demo credentials yourself.',fillButton());
    return make(2,'Login','Click Sign in to enter the Grounds workspace.',button('Sign in'));
   }
   if(!r){
    if(user.role!=='ground')return role('Grounds',3,'Click Grounds to start by reporting a plant.');
    if(button('Done'))return make(8,'Pin the location','Move the map under the red pin to the plant location. Then click Done to save that point.',button('Done'));
    if(button('Submit report')){
-    if(!input('Site or block')?.value||!input('Nearby landmark')?.value)return make(6,'Grounds report','Click Fill example fields to enter the site, nearby landmark and note. You can edit those details afterwards.',tool('Fill example'));
+    if(!input('Site or block')?.value||!input('Nearby landmark')?.value)return make(6,'Grounds report','Click Fill example fields to enter the site, nearby landmark and note. You can edit those details afterwards.',fillButton());
     if(button('Pin plant location'))return make(7,'Grounds report','Click Pin plant location. A map will open; position the red pin, then press Done.',button('Pin plant location'));
     return make(9,'Grounds report','Click Submit report to send the photo, location and details to Management.',button('Submit report'));
    }
@@ -54,7 +64,7 @@
   if(!last){
    if(user.role!=='management')return role('Management',10,'Your report is submitted. Click Management to review it and assign the work.');
    if(!detail())return openReport(11);
-   if(!field('assigned_team_id')?.value||!field('due_on')?.value)return make(12,'Assign the work','Click Fill example fields to select Ecology field team and today’s work date. Review the inspection guidance above the form.',tool('Fill example'));
+   if(!field('assigned_team_id')?.value||!field('due_on')?.value)return make(12,'Assign the work','Click Fill example fields to select Ecology field team and today’s work date. Review the inspection guidance above the form.',fillButton());
    const approval=[...document.querySelectorAll('input[type="checkbox"]')].find(e=>e.closest('label')?.textContent.includes('approve removal at this site'));
    if(approval&&!approval.checked)return make(13,'Management approval','Review the suggested species and guidance. Tick this confirmation to approve removal and display the sample restoration plan.',approval.closest('label'));
    const save=button('Save decision');
@@ -65,9 +75,9 @@
    if(user.role!=='management')return role('Management',final?32:23,'Ecology has submitted '+(final?'the follow-up findings.':'restoration evidence.')+' Click Management to review it.');
    if(!detail())return openReport(final?33:24);
    const review=button('Mark inspection reviewed');
-   if(review){const note=[...document.querySelectorAll('textarea[name^="inspection_review_"]')].find(visible);if(!note?.value.trim())return make(25,'Review the initial inspection','Click Fill example fields to add an inspection review note, then review the result before approving the work.',tool('Fill example'));
+   if(review){const note=[...document.querySelectorAll('textarea[name^="inspection_review_"]')].find(visible);if(!note?.value.trim())return make(25,'Review the initial inspection','Click Fill example fields to add an inspection review note, then review the result before approving the work.',fillButton());
     return make(26,'Review the initial inspection','Click Mark inspection reviewed to accept the recorded inspection result.',review);}
-   if(!field('verification_notes')?.value.trim())return make(final?33:27,'Review the evidence','Review the photos and findings, then click Fill example fields to add the Management review note. You can edit the note.',tool('Fill example'));
+   if(!field('verification_notes')?.value.trim())return make(final?33:27,'Review the evidence','Review the photos and findings, then click Fill example fields to add the Management review note. You can edit the note.',fillButton());
    return make(final?34:28,final?'Close the case':'Schedule the follow-up',final?'Click Approve and close to accept the successful follow-up and close the whole case.':'Check the follow-up date, then click Approve and schedule inspection. The default is replanting date plus 14 days.',button(final?'Approve and close':'Approve and schedule inspection'));
   }
   if(last){
@@ -80,18 +90,18 @@
     if(!checked(button('Not observed')))return make(31,'Follow-up findings','For the successful sample, choose Not observed: the target invasive plant has not reappeared.',button('Not observed'));
     if(!checked(button('Healthy')))return make(31,'Follow-up findings','Choose Healthy to record that the sample replacement planting is doing well.',button('Healthy'));
     if(!checked(button('No')))return make(31,'Follow-up findings','Choose No for other suspected invasive plants in this successful example.',button('No'));
-    if(!input('Visit note')?.value.trim())return make(31,'Follow-up evidence','Click Fill example fields to add a visit note. The visit date is fixed to the inspection date.',tool('Fill example'));
+    if(!input('Visit note')?.value.trim())return make(31,'Follow-up evidence','Click Fill example fields to add a visit note. The visit date is fixed to the inspection date.',fillButton());
     if(!image('Removal or visit evidence preview'))return make(31,'Follow-up evidence','Click Use sample photo to add the current-site evidence image, or choose a photo yourself.','photo');
     return make(31,'Submit follow-up','Click Send to management. Management must review these findings before the case can close.',button('Send to management'));
    }
    if(!last.inspections?.length){
     if(!input('Inspection note'))return make(18,'Initial site inspection','For the successful walkthrough, click No more plants found under Inspection result.',button('No more plants found'));
-    if(!input('Inspection note')?.value.trim())return make(19,'Initial site inspection','Click Fill example fields to add an inspection note. The date is already filled.',tool('Fill example'));
+    if(!input('Inspection note')?.value.trim())return make(19,'Initial site inspection','Click Fill example fields to add an inspection note. The date is already filled.',fillButton());
     return make(20,'Submit initial inspection','Click Send inspection result. This records the site check; restoration evidence is submitted separately.',button('Send inspection result'));
    }
    const removed=document.querySelector('[role="checkbox"][aria-label="Removal completed as instructed"]');
    if(removed&&!checked(removed))return make(21,'Restoration evidence','After reviewing the sample work instructions, tick Removal completed as instructed.',removed);
-   if(!input('Quantity planted')?.value||!input('Visit note')?.value.trim())return make(21,'Restoration details','Click Fill example fields to enter the planted quantity and visit note. Check the removal and planting dates.',tool('Fill example'));
+   if(!input('Quantity planted')?.value||!input('Visit note')?.value.trim())return make(21,'Restoration details','Click Fill example fields to enter the planted quantity and visit note. Check the removal and planting dates.',fillButton());
    if(!image('Removal or visit evidence preview'))return make(22,'Removal photo','Click Use sample photo once to fill the removal evidence image. This is an illustrative image, not proof of field work.','photo');
    if(!image('Replanting evidence preview'))return make(22,'Replanting photo','Click Use sample photo again to fill the separate replanting evidence image.','photo');
    return make(22,'Submit restoration','Click Send to management to submit the completed removal and replanting evidence for review.',button('Send to management'));
