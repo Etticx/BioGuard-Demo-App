@@ -12,8 +12,8 @@ No build command, backend, API key, or laptop server is required.
 The `/BioGuard-Demo-App` path is built into this version. Renaming the repository requires rebuilding the Expo frontend with its new base path.
 
 ## Demo
-Use the guide and highlighted controls. Data stays in each visitor's browser.
-AI output and classification are simulated; Reset demo clears demo progress.
+Follow the steps in the green bar at the top. Data stays in each visitor's browser.
+The AI result is a fixed example. Reset demo clears the reports and photos.
 Map tiles need internet. The original production application is unchanged.
 
 # BioGuard - frontend-only judges' demo
