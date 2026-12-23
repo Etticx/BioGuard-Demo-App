@@ -8,6 +8,8 @@
  class DemoDate extends NativeDate{constructor(...args){super(...(args.length?args:[NativeDate.now()+(state.offset||0)]));}static now(){return NativeDate.now()+(state.offset||0);}}
  window.Date=DemoDate;
  const day=()=>new DemoDate(DemoDate.now()+8*3600000).toISOString().slice(0,10),now=()=>new DemoDate().toISOString();
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const showDate=value=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value||'');return m?Number(m[3])+' '+months[m[2]-1]+' '+m[1]:value||'';};
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{throw Error('Demo storage is full. Reset the demo to continue.');}window.dispatchEvent(new Event('bioguard:demo-state'));};
  const uid=()=>crypto.randomUUID(),users={grounds:{id:'demo-ground',username:'grounds',display_name:'Ground team',role:'ground',team_id:'ground-team'},management:{id:'demo-manager',username:'management',display_name:'Ecology Management',role:'management',team_id:null},ecology:{id:'demo-ecology',username:'ecology',display_name:'Ecology field team',role:'ecology',team_id:'ecology-team'}};
  const teams=[{id:'ecology-team',name:'Ecology field team',role:'ecology',members:1,active:true},{id:'ground-team',name:'Ground team',role:'ground',members:1,active:true}];
@@ -31,7 +33,7 @@
  function newWork(r,plan){const w={...plan,id:uid(),report_id:r.id,team_id:plan.assigned_team_id||'ecology-team',team_name:'Ecology field team',revision:1,status:'assigned',legacy:false,requires_reassignment:false,overdue:false,completions:[],inspections:[],verification:null,history:[{at:now(),action:'assigned',by:'Ecology Management'}]};if(plan.inspection_brief)w.inspection=inspection(r,plan.inspection_brief);r.work_items.push(w);r.assigned_team_id=w.team_id;return w;}
  const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const fail=(message,status=422)=>json({detail:message},status);
- window.BioGuardDemo={get state(){return state;},day,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},advance(){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')-NativeDate.now();save();location.reload();}};
+ window.BioGuardDemo={get state(){return state;},day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},advance(){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')-NativeDate.now();save();location.reload();}};
  window.fetch=async(input,options={})=>{
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href),p=url.pathname;
   if(url.origin!==location.origin||!/^\/(auth|identify|reports|teams|catalog|notifications|admin|health)(\/|$)/.test(p))return realFetch(input,options);
@@ -72,7 +74,7 @@
    if(parts[3]==='completion.pdf')return new Response(window.demoPdf(r),{headers:{'Content-Type':'application/pdf'}});
    if(parts[3]==='work'){
     const w=r.work_items.find(w=>w.id===parts[4]);if(!w)return fail('Demo job not found.',404);const action=parts[5];
-    if(['progress','complete','inspection'].includes(action)&&parts[6]!=='review'&&w.followup_of&&w.due_on!==day())return fail('This visit opens on '+w.due_on+'. Use the demo date button to advance.');
+    if(['progress','complete','inspection'].includes(action)&&parts[6]!=='review'&&w.followup_of&&w.due_on!==day())return fail('This visit opens on '+showDate(w.due_on)+'. Open Demo controls and choose Advance to inspection date.');
     if(action==='progress'){w.status=body.action==='accept'?'accepted':body.action==='blocked'?'blocked':'in_progress';w.revision++;event(r,'job_'+w.status,body.notes);}
     if(action==='inspection'&&parts[6]!=='review'){
      const existing=w.inspections.find(i=>i.request_key===body.request_key);if(existing)return json(hydrate(r));
