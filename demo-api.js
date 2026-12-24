@@ -31,19 +31,21 @@
  }
  // The person who reported the plant hears about it once Management approves the removal. Nobody else sees this one.
  const REMOVED='Good news! The plant you reported has been removed.';
- function tellReporter(r,w){if(w.completions.some(c=>c.removal_complete))state.notices.unshift({id:uid(),event_key:'removed_'+w.id,user_id:r.reporter_id,report_id:r.id,message:r.reference+': '+REMOVED,created_at:now(),read_at:null});}
- const myNotices=()=>state.notices.filter(n=>!n.user_id||n.user_id===state.user.id);
- // The same rule as the full app: no removal date while the plant may still be there.
+ function tellReporter(r,w){const news=removal(r);if(news?.removed_on&&news.work_id===w.id)state.notices.unshift({id:uid(),event_key:'removed_'+w.id,user_id:r.reporter_id,report_id:r.id,message:r.reference+': '+REMOVED,created_at:now(),read_at:null});}
+ const myNotices=()=>state.notices.filter(n=>!n.user_id||n.user_id===state.user.id&&!!removal(state.reports.find(r=>r.id===n.report_id))?.removed_on);
+ // The same rule as the full app: no removal date while the reported plant may still be there.
  function removal(r){
-  if(['submitted','needs_info','cancelled','duplicate'].includes(r.status))return null;
   let result=null;
-  for(const w of r.work_items){
-   const done=w.completions.findLast(c=>c.removal_complete&&c.removed_on);
-   if(w.status==='verified'&&done)result=w.verification?.decision==='accept'?{species:w.confirmed_species,removed_on:done.removed_on}:null;
-   else if(!['verified','cancelled'].includes(w.status)&&['restoration','removal'].includes(w.work_type))result=null;
-   if(w.completions.at(-1)?.regrowth==='yes')result=null;
+  for(const w of r?.work_items||[]){
+   const same=!result||(w.confirmed_species||'').trim().toLowerCase()===result.species.trim().toLowerCase();
+   if(['restoration','removal'].includes(w.work_type)&&same){
+    const done=w.completions.findLast(c=>['removal','both'].includes(c.stage)&&c.removal_complete&&c.removed_on);
+    if(w.status==='verified'&&done&&w.verification?.decision==='accept')result={work_id:w.id,species:w.confirmed_species||'',removed_on:done.removed_on};
+    else if(result&&w.status!=='cancelled')result={...result,removed_on:null};
+   }
+   if(result&&w.completions.at(-1)?.regrowth==='yes')result={...result,removed_on:null};
   }
-  return result;
+  return result&&['submitted','needs_info','cancelled','duplicate'].includes(r.status)?{...result,removed_on:null}:result;
  }
  function event(r,action,notes=''){r.revision++;r.updated_at=now();r.history.push({at:now(),action,by:state.user?.display_name||'Demo',notes});state.notices.unshift({id:uid(),report_id:r.id,message:r.reference+': '+noticeText(r,action),created_at:now(),read_at:null});}
  function hydrate(r){for(const w of r.work_items){w.overdue=w.due_on<day()&&!['verified','cancelled','awaiting_verification'].includes(w.status);w.inspection_open_today=!w.followup_of||w.due_on===day();}r.removal=removal(r);r.completion_pdf_available=r.status==='completed'&&r.work_items.some(w=>w.followup_of&&w.status==='verified');return r;}
@@ -112,13 +114,13 @@
      if(body.decision==='accept'&&w.work_type==='restoration'&&!w.completions.at(-1)?.planted_on)return fail('Finish replanting before approval.');
      if(body.decision==='accept'&&w.followup_of&&!body.next_plan){const c=w.completions.at(-1);if(!c||c.regrowth!=='no'||c.replacement_condition!=='healthy'||c.other_invasive!=='no')return fail('Assign corrective work for findings that need further action.');}
      if(body.decision==='corrections'){w.status='correction_requested';r.status='assigned';}
-     else{w.status='verified';w.verification={...body,verified_by:state.user.display_name,verified_at:now()};if(body.decision==='accept')tellReporter(r,w);
+     else{w.status='verified';w.verification={...body,verified_by:state.user.display_name,verified_at:now()};
       if(w.work_type==='restoration'){
        const last=w.completions.at(-1);if(!last?.planted_on)return fail('Finish replanting before approval.');
        const due=new DemoDate(last.planted_on+'T12:00:00Z');due.setUTCDate(due.getUTCDate()+14);
        newWork(r,{work_type:'inspection',followup_of:w.id,previous_work_id:w.id,due_on:body.next_visit_on||due.toISOString().slice(0,10),confirmed_species:w.confirmed_species,replacement_species:w.replacement_species,replanting_instructions:w.replanting_instructions,notes:'Follow-up: check invasive regrowth and replacement planting. Send photos and findings to Management.',restoration_snapshot:{planted_on:last.planted_on,planted_species:last.planted_species,quantity:last.quantity,completions:w.completions,point:{latitude:r.latitude,longitude:r.longitude},inspection:w.inspection}});r.status='follow_up';
       }else if(body.next_plan){newWork(r,{...body.next_plan,previous_work_id:w.id,...(w.followup_of&&body.next_plan.work_type==='inspection'?{followup_of:w.followup_of,restoration_snapshot:w.restoration_snapshot}:{})});r.status='assigned';}else if(w.followup_of){const c=w.completions.at(-1);if(c.regrowth!=='no'||c.replacement_condition!=='healthy'||c.other_invasive!=='no'){w.status='awaiting_verification';return fail('Assign corrective work for findings that need further action.');}r.status='completed';}else r.status='completed';
-     }w.revision++;event(r,'verification_'+body.decision,body.notes);
+     }w.revision++;event(r,'verification_'+body.decision,body.notes);if(body.decision==='accept')tellReporter(r,w);
     }
     if(action==='revise'){Object.assign(w,body,{team_id:body.assigned_team_id,status:'assigned',revision:w.revision+1});event(r,'work_revised',body.notes);}
     save();return json(hydrate(r));
