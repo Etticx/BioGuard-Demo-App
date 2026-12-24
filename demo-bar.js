@@ -103,11 +103,25 @@
   const disclosure=make('div');disclosure.className='demo-disclosure';
   const repository=make('a','','View full BioGuard repository');repository.href='https://github.com/Etticx/BioGuard';repository.target='_blank';repository.rel='noopener noreferrer';
   disclosure.append(make('strong','','DEMO ONLY - NOT THE FULL APPLICATION'),make('span','','This is a frontend walkthrough. The full working app is in the separately submitted repository.'),repository);
-  const content=make('div');content.className='demo-main-controls';content.append(line,row,notice);
+  // One language switch for every screen. It takes the place of the app's own switches, which demo.css hides.
+  const languages=make('div','demo-language');languages.setAttribute('role','group');say(languages,'Language',text=>languages.setAttribute('aria-label',text));
+  const languageButtons=[['ms','MY','Bahasa Melayu'],['en','EN','English']].map(([key,short,name])=>{
+   const b=make('button','',short);b.type='button';b.lang=key;b.title=name;b.setAttribute('aria-label',short+', '+name);
+   b.addEventListener('click',()=>{
+    if(words.language===key)return;
+    // Management's own button also asks before typed text is lost.
+    const own=document.querySelector(`#language [data-language="${key}"]`);
+    if(own)own.click();else window.BioGuardLanguage?.setLanguage?.(key);
+   });
+   b.dataset.demoLanguage=key;return b;
+  });
+  languages.append(...languageButtons);
+  const content=make('div');content.className='demo-main-controls';content.append(line,row,notice,languages);
   bar.append(content,disclosure,panel);document.body.append(bar);
 
   const resize=()=>{document.documentElement.style.setProperty('--demo-bar-height',bar.offsetHeight+'px');if(!document.getElementById('root'))document.body.classList.add('demo-management');};new ResizeObserver(resize).observe(bar);resize();
   function update(){
+   for(const b of languageButtons)b.setAttribute('aria-pressed',String(b.dataset.demoLanguage===words.language));
    clock.textContent=demoT('Demo date: {date}. Everything stays in this browser.',{date:demo.showDate(demo.day())});
    for(const b of roleButtons)b.setAttribute('aria-pressed',String(demo.state.user?.username===b.dataset.role));
   }
