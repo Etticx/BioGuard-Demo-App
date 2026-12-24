@@ -24,9 +24,10 @@
  const checked=e=>e&&(e.checked||/ \((Selected|Dipilih)\)$/.test(text(e))||['aria-selected','aria-checked','aria-pressed'].some(a=>e.getAttribute(a)==='true'));
  const image=label=>[...document.querySelectorAll('[aria-label],img[alt]')].find(e=>names(label).includes(plain(e.getAttribute('aria-label')||e.alt)));
  const make=(number,phase,message,element,at)=>({number,phase,message,element,at});
+ const daysTo=date=>Math.round((Date.parse(date)-Date.parse(demo.day()))/86400000);
  const role=(name,number,message)=>make(number,'Switch role',message,name.toLowerCase());
  // These steps use a button from the closed panel, so the bar shows that one button directly.
- const directLabels={grounds:'Switch to Grounds',management:'Switch to Management',ecology:'Switch to Ecology',photo:'Use sample photo',date:'Advance to inspection date',reset:'Reset demo'};
+ const directLabels={grounds:'Switch to Grounds',management:'Switch to Management',ecology:'Switch to Ecology',photo:'Use sample photo',before:'Go to 3 days before',date:'Advance to inspection date',reset:'Reset demo'};
  function openReport(number){
   const reference=demo.state.reports[0].reference;
   const all=button('All');
@@ -37,12 +38,20 @@
  }
  function detail(){return !!document.querySelector('#detail h2');}
  // Opens the right job first. Returns nothing once the job is on screen.
- function openJob(number,followup){
+ function openJob(number,followup,due){
+  // Another report's job is on screen.
+  if(heading('Job details')&&demo.state.reports.slice(1).some(other=>document.body.textContent.includes(other.reference)))return make(number,'Ecology','Go back to the job list.',button('Back to jobs','Back'));
   if(heading('Job details')||button('Accept job','Send to Management','Send inspection result','Save draft'))return null;
   const group=tab(followup?'Upcoming':'Active'),name=followup?'Upcoming':'Active';
+  // A visit reminder above the tabs has its own Open job button. It opens the follow-up, never a new job.
+  const open=controls().filter(e=>nameIs(e,'Open job')),reminder=e=>!!group&&!!(e.compareDocumentPosition(group)&Node.DOCUMENT_POSITION_FOLLOWING);
+  // The card around a button: the largest box without the job tabs or another Open job button.
+  const card=e=>{let box=e;while(box.parentElement&&![...open,group].some(other=>other&&other!==e&&box.parentElement.contains(other)))box=box.parentElement;return box;};
+  const dated=e=>!!group&&new RegExp('(^|\\D)'+demo.showDate(due)).test(card(e).textContent);
+  const start=followup?open.find(dated):open.find(e=>!reminder(e));
   const known=['Active','Upcoming','In review','Past'].some(label=>checked(tab(label)));
-  if(group&&!checked(group)&&(known||!button('Open job')))return make(number,'Ecology','Click '+name+' to find the job.',group);
-  if(button('Open job'))return make(number,'Ecology',followup?'Click Open job to see the follow-up inspection.':'Click Open job to see the instructions.',button('Open job'));
+  if(group&&!checked(group)&&!(followup&&start&&reminder(start))&&(known||!start))return make(number,'Ecology','Click '+name+' to find the job.',group);
+  if(start)return make(number,'Ecology',followup?'Click Open job to see the follow-up inspection.':'Click Open job to see the instructions.',start);
   if(group)return make(number,'Ecology','Loading the job. This takes a moment.',null);
   return make(number,'Ecology','Go back to the job list.',button('Back to jobs','Back'));
  }
@@ -71,10 +80,10 @@
    return make(3,'Plant photo','Go back to the photo screen to report a plant.',button('Report a plant','Back'));
   }
   if(r.status==='completed'){
-   if(user.role!=='management')return role('Management',46,'Case closed. Switch to Management for the report.');
-   if(!detail())return openReport(46);
-   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(47,'Finished','You finished the demo. Reset it to start again.','reset');
-   return make(46,'Closed case','Click Download case report (PDF).',document.querySelector('#detail a[download]'));
+   if(user.role!=='management')return role('Management',49,'Case closed. Switch to Management for the report.');
+   if(!detail())return openReport(49);
+   if(localStorage.getItem('bioguard-demo-guide-pdf:'+r.id))return make(50,'Finished','You finished the demo. Reset it to start again.','reset');
+   return make(49,'Closed case','Click Download case report (PDF).',document.querySelector('#detail a[download]'));
   }
   if(!last){
    if(r.status==='closed'||r.status==='cancelled')return make(14,'Closed report','This report is closed. Reset the demo to try the full example.','reset');
@@ -91,8 +100,8 @@
   }
   if(last?.status==='awaiting_verification'){
    const final=!!last.followup_of;
-   if(user.role!=='management')return role('Management',final?42:26,final?'Follow-up sent. Switch to Management to review it.':'Work sent. Switch to Management to review it.');
-   if(!detail())return openReport(final?43:27);
+   if(user.role!=='management')return role('Management',final?45:26,final?'Follow-up sent. Switch to Management to review it.':'Work sent. Switch to Management to review it.');
+   if(!detail())return openReport(final?46:27);
    const review=button('Mark inspection reviewed');
    if(review){
     const note=[...document.querySelectorAll('textarea[name^="inspection_review_"]')].find(visible);
@@ -100,26 +109,38 @@
     return make(29,'Review the inspection','Click Mark inspection reviewed.',review);
    }
    const note=field('verification_notes');
-   if(empty(note))return make(final?44:30,'Review the work',final?'Check the photo and findings, then click Fill example.':'Check the photos and dates, then click Fill example.',fillButton(),note);
-   if(final)return make(45,'Close the case','Click Approve and close to finish the case.',button('Approve and close'));
+   if(empty(note))return make(final?47:30,'Review the work',final?'Check the photo and findings, then click Fill example.':'Check the photos and dates, then click Fill example.',fillButton(),note);
+   if(final)return make(48,'Close the case','Click Approve and close to finish the case.',button('Approve and close'));
    return make(31,'Schedule the follow-up','Click Approve and schedule inspection.',button('Approve and schedule inspection'));
   }
   if(last){
    const followup=!!last.followup_of;
-   if(user.role!=='ecology')return role('Ecology',followup?32:15,followup?'Switch to Ecology for the follow-up inspection.':'Job assigned. Switch to Ecology to do the work.');
-   if(followup&&last.due_on!==demo.day())return make(33,'Follow-up date',demoT('The follow-up opens on {date}. Move the demo to that date.',{date:demo.showDate(last.due_on)}),'date');
-   const opening=openJob(followup?34:16,followup);if(opening)return opening;
-   if(last.status==='assigned')return make(followup?35:17,'Accept the job',followup?'Click Accept job to start the follow-up.':'Read the instructions, then click Accept job.',button('Accept job'));
-   if(input('Problem or obstacle'))return make(followup?36:18,'Report a problem','Tell Management what is stopping the work, or go back to the job.',null);
+   const away=followup?daysTo(last.due_on):0;
+   const news=followup&&away>0&&demo.removed(r)&&demo.state.notices.find(n=>n.report_id===r.id&&n.event_key?.startsWith('removed_')&&!n.read_at);
+   if(news){
+    if(user.role!=='ground')return role('Grounds',32,'Work approved. Switch to Grounds to see the message.');
+    const see=button('See my report');
+    if(see)return make(33,'Removal message','This message is for the reporter. Click See my report.',see);
+    const back=button('Back'),change=button('Change photo');
+    if(change)return make(33,'Removal message','Click Change photo to go back to the message.',change);
+    return back?make(33,'Removal message','Go back to the first screen to see the message.',back):make(33,'Removal message','Loading the message. This takes a moment.',null);
+   }
+   if(user.role!=='ecology')return role('Ecology',followup?34:15,followup?'Switch to Ecology for the follow-up inspection.':'Job assigned. Switch to Ecology to do the work.');
+   if(away>3)return make(35,'Visit reminder','A reminder shows 3 days before the visit. Click Go to 3 days before.','before');
+   if(away>0)return make(36,'Visit reminder','This is the visit reminder. Click Advance to inspection date.','date');
+   if(away<0)return make(36,'Visit reminder','The visit is overdue. Click Advance to inspection date to go back.','date');
+   const opening=openJob(followup?37:16,followup,last.due_on);if(opening)return opening;
+   if(last.status==='assigned')return make(followup?38:17,'Accept the job',followup?'Click Accept job to start the follow-up.':'Read the instructions, then click Accept job.',button('Accept job'));
+   if(input('Problem or obstacle'))return make(followup?39:18,'Report a problem','Tell Management what is stopping the work, or go back to the job.',null);
    const send=button('Send to Management');
    if(followup){
-    for(const [number,label,message] of [[36,'Not observed','Choose Not observed. The plant has not grown back.'],[37,'Healthy','Choose Healthy for the replacement plants.'],[38,'No','Choose No. There are no other invasive plants nearby.']]){const choice=button(label);if(!checked(choice))return make(number,'Follow-up findings',message,choice);}
+    for(const [number,label,message] of [[39,'Not observed','Choose Not observed. The plant has not grown back.'],[40,'Healthy','Choose Healthy for the replacement plants.'],[41,'No','Choose No. There are no other invasive plants nearby.']]){const choice=button(label);if(!checked(choice))return make(number,'Follow-up findings',message,choice);}
     const note=input('Visit note');
-    if(empty(note))return make(39,'Follow-up findings','Click Fill example to add a visit note.',fillButton(),note);
-    if(!image('Removal or visit evidence preview'))return make(40,'Follow-up photo','Click Use sample photo to add a photo of the site.','photo');
-    return make(41,'Send the follow-up','Click Send to Management.',send);
+    if(empty(note))return make(42,'Follow-up findings','Click Fill example to add a visit note.',fillButton(),note);
+    if(!image('Removal or visit evidence preview'))return make(43,'Follow-up photo','Click Use sample photo to add a photo of the site.','photo');
+    return make(44,'Send the follow-up','Click Send to Management.',send);
    }
-   if(!last.inspections?.length){
+   if(last.inspection&&!last.inspections?.length){
     const none=button('No more plants found'),note=input('Inspection note');
     if(!note||(none&&!checked(none)&&!checked(button('Yes, more plants found'))&&!checked(button('Unable to inspect'))))return make(18,'First inspection','Look around the plant, then choose No more plants found.',none);
     if(empty(note))return make(19,'First inspection','Click Fill example to add an inspection note.',fillButton(),note);
