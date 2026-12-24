@@ -1,5 +1,6 @@
 /* Browser-only simulation. Never contacts the BioGuard backend or AI providers. */
 (() => {
+ const {demoT,showExample,saveExample}=window.BioGuardDemoLanguage;
  const realFetch=window.fetch.bind(window), NativeDate=window.Date;
  const KEY='bioguard-judge-demo-v1';
  const blocksPromise=realFetch('/BioGuard-Demo-App/officer-assets/elmina-inspection-blocks.geojson').then(r=>r.json()).then(data=>window.demoBlocks=data);
@@ -8,8 +9,8 @@
  class DemoDate extends NativeDate{constructor(...args){super(...(args.length?args:[NativeDate.now()+(state.offset||0)]));}static now(){return NativeDate.now()+(state.offset||0);}}
  window.Date=DemoDate;
  const day=()=>new DemoDate(DemoDate.now()+8*3600000).toISOString().slice(0,10),now=()=>new DemoDate().toISOString();
- const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
- const showDate=value=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value||'');return m?Number(m[3])+' '+months[m[2]-1]+' '+m[1]:value||'';};
+ const months={en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ms:['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis']};
+ const showDate=(value,language=window.BioGuardDemoLanguage.language)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value||'');return m?Number(m[3])+' '+months[language][m[2]-1]+' '+m[1]:value||'';};
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch{throw Error('The demo has run out of space in this browser. Choose Reset demo to continue.');}window.dispatchEvent(new Event('bioguard:demo-state'));};
  const uid=()=>crypto.randomUUID(),users={grounds:{id:'demo-ground',username:'grounds',display_name:'Ground team',role:'ground',team_id:'ground-team'},management:{id:'demo-manager',username:'management',display_name:'Management',role:'management',team_id:null},ecology:{id:'demo-ecology',username:'ecology',display_name:'Ecology field team',role:'ecology',team_id:'ecology-team'}};
  const teams=[{id:'ecology-team',name:'Ecology field team',role:'ecology',members:1,active:true},{id:'ground-team',name:'Ground team',role:'ground',members:1,active:true}];
@@ -31,8 +32,11 @@
  function event(r,action,notes=''){r.revision++;r.updated_at=now();r.history.push({at:now(),action,by:state.user?.display_name||'Demo',notes});state.notices.unshift({id:uid(),report_id:r.id,message:r.reference+': '+noticeText(r,action),created_at:now(),read_at:null});}
  function hydrate(r){for(const w of r.work_items){w.overdue=w.due_on<day()&&!['verified','cancelled','awaiting_verification'].includes(w.status);w.inspection_open_today=!w.followup_of||w.due_on===day();}r.completion_pdf_available=r.status==='completed'&&r.work_items.some(w=>w.followup_of&&w.status==='verified');return r;}
  function newWork(r,plan){const w={...plan,id:uid(),report_id:r.id,team_id:plan.assigned_team_id||'ecology-team',team_name:'Ecology field team',revision:1,status:'assigned',legacy:false,requires_reassignment:false,overdue:false,completions:[],inspections:[],verification:null,history:[{at:now(),action:'assigned',by:'Management'}]};if(plan.inspection_brief)w.inspection=inspection(r,plan.inspection_brief);r.work_items.push(w);r.assigned_team_id=w.team_id;return w;}
- const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const fail=(message,status=422)=>json({detail:message},status);
+ // Reports stay in English. The fixed example text changes to the chosen language in each answer, and back again when it is sent in.
+ const example=change=>(key,value)=>typeof value==='string'?change(value):value;
+ const json=(data,status=200)=>new Response(JSON.stringify(data,example(showExample)),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+ const fail=(message,status=422,values)=>json({detail:demoT(message,values)},status);
+ const showNotice=n=>{const start=n.message.indexOf(': ')+2;return {...n,message:n.message.slice(0,start)+demoT(n.message.slice(start))};};
  window.BioGuardDemo={get state(){return state;},day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},advance(){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')-NativeDate.now();save();location.reload();}};
  window.fetch=async(input,options={})=>{
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href),p=url.pathname;
@@ -40,7 +44,7 @@
   try{
    const req=new Request(url,input instanceof Request?input:options),method=req.method;
    let body={},form;
-   if(method!=='GET'&&method!=='HEAD'){if((req.headers.get('content-type')||'').includes('multipart/form-data')){form=await req.formData();body=JSON.parse(form.get('details')||'{}');}else if((req.headers.get('content-type')||'').includes('json'))body=await req.json();}
+   if(method!=='GET'&&method!=='HEAD'){if((req.headers.get('content-type')||'').includes('multipart/form-data')){form=await req.formData();body=JSON.parse(form.get('details')||'{}',example(saveExample));}else if((req.headers.get('content-type')||'').includes('json'))body=JSON.parse(await req.text(),example(saveExample));}
    if(p==='/auth/login'){if(!users[body.username]||body.password!=='123')return fail('Use grounds, management or ecology with password 123.',401);state.user=users[body.username];save();return json({user:state.user,token:'demo-token'});}
    if(p==='/auth/logout'){state.user=null;save();return new Response(null,{status:204});}
    if(p==='/auth/password')return fail('Demo passwords are always 123, so they cannot be changed here.');
@@ -53,7 +57,7 @@
    if(p==='/catalog'||p==='/admin/catalog')return json({teams,sites:[],blocks:[]});
    if(p==='/admin/users')return json(Object.values(users).map(u=>({...u,active:true})));
    if(p==='/admin/backups')return json([]);
-   if(p==='/notifications')return json(state.notices);
+   if(p==='/notifications')return json(state.notices.map(showNotice));
    if(p.startsWith('/notifications/')){const n=state.notices.find(n=>n.id===p.split('/')[2]);if(n)n.read_at=now();save();return new Response(null,{status:204});}
    if(p==='/reports'&&method==='GET')return json(state.reports.map(hydrate));
    if(p==='/reports'&&method==='POST'){
@@ -74,7 +78,7 @@
    if(parts[3]==='completion.pdf')return new Response(window.demoPdf(r),{headers:{'Content-Type':'application/pdf'}});
    if(parts[3]==='work'){
     const w=r.work_items.find(w=>w.id===parts[4]);if(!w)return fail('This demo job could not be found.',404);const action=parts[5];
-    if(['progress','complete','inspection'].includes(action)&&parts[6]!=='review'&&w.followup_of&&w.due_on!==day())return fail('This visit opens on '+showDate(w.due_on)+'. Open Demo controls and choose Advance to inspection date.');
+    if(['progress','complete','inspection'].includes(action)&&parts[6]!=='review'&&w.followup_of&&w.due_on!==day())return fail('This visit opens on {date}. Open Demo controls and choose Advance to inspection date.',422,{date:showDate(w.due_on)});
     if(action==='progress'){w.status=body.action==='accept'?'accepted':body.action==='blocked'?'blocked':'in_progress';w.revision++;event(r,'job_'+w.status,body.notes);}
     if(action==='inspection'&&parts[6]!=='review'){
      const existing=w.inspections.find(i=>i.request_key===body.request_key);if(existing)return json(hydrate(r));
@@ -107,11 +111,12 @@
   }catch(error){console.error('Demo simulation:',error);return fail(error.message.startsWith('The demo has run out')?error.message:'The demo could not finish this step. Try again, or choose Reset demo.');}
  };
  const simulatedFetch=window.fetch;window.fetch=async(input,options={})=>{const method=(options.method||(input instanceof Request?input.method:'GET')).toUpperCase();const writing=method!=='GET'&&method!=='HEAD';if(writing)window.__demoPending=(window.__demoPending||0)+1;try{return await simulatedFetch(input,options);}finally{if(writing)window.__demoPending--;}};
+ // Always in English, like the report from the full app.
  // Client-generated, illustrative PDF summary; production exports contain the complete evidence appendix.
  window.demoPdf=r=>{
   const escape=s=>String(s).replace(/[^\x20-\x7e]/g,' ').replace(/[\\()]/g,'\\$&');
   const plainStatus=s=>({completed:'Closed',verified:'Approved',awaiting_verification:'Ready for review',cancelled:'Cancelled'}[s]||String(s).replaceAll('_',' '));
-  const lines=['BioGuard - DEMONSTRATION ONLY','Restoration completion summary',r.reference,r.site,r.landmark,'Status: '+plainStatus(r.status),'Species: Mimosa pudica','Coordinates: '+r.latitude+', '+r.longitude,...r.work_items.flatMap(w=>[w.followup_of?'Follow-up inspection':'Restoration','Team: '+w.team_name,'Scheduled: '+showDate(w.due_on),'Status: '+plainStatus(w.status),'Reviewed by: '+(w.verification?.verified_by||'Pending')]),'Sample data only. No live AI was used and no field work was done.','The report from the full app also includes every photo.'];
+  const lines=['BioGuard - DEMONSTRATION ONLY','Restoration completion summary',r.reference,r.site,r.landmark,'Status: '+plainStatus(r.status),'Species: Mimosa pudica','Coordinates: '+r.latitude+', '+r.longitude,...r.work_items.flatMap(w=>[w.followup_of?'Follow-up inspection':'Restoration','Team: '+w.team_name,'Scheduled: '+showDate(w.due_on,'en'),'Status: '+plainStatus(w.status),'Reviewed by: '+(w.verification?.verified_by||'Pending')]),'Sample data only. No live AI was used and no field work was done.','The report from the full app also includes every photo.'];
   const content='0.14 0.36 0.26 rg BT /F1 14 Tf 45 790 Td '+lines.map((s,i)=>(i?'0 -25 Td ':'')+'('+escape(s)+') Tj').join('\n')+' ET';
   const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${content.length} >>\nstream\n${content}\nendstream`];let out='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`;});const xref=out.length;out+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;return out;
  };
