@@ -52,6 +52,14 @@ The green bar at the top shows one step at a time. You can follow it, or use the
 
 You can also sign in and out normally and use your own photos.
 
+## Language
+
+The demo opens in English. To use Bahasa Melayu, choose it on the sign in screen, in Settings, or in the top bar of the Management page. The guide bar, the example text and the updates change with it.
+
+- The choice is saved in the browser. Reset demo keeps it.
+- Text that a visitor typed is never translated.
+- The downloaded PDF report stays in English.
+
 ## What is simulated
 
 - Login is a public demonstration role selector, not secure authentication. Demo passwords are 123.
@@ -72,4 +80,4 @@ Map tiles: OpenStreetMap contributors; attribution remains visible. Leaflet and 
 
 ## Maintenance
 
-This is a frozen frontend snapshot. It does not automatically update when the main product changes. To incorporate future product UI changes, export the main app with its private-beta browser build command, refresh the corresponding compiled assets here, and recheck the demo adapters and full walkthrough. Do not replace demo-api.js or demo-bar.js with production files.
+This is a frozen frontend snapshot. It does not automatically update when the main product changes. To incorporate future product UI changes, export the main app with its private-beta browser build command, refresh the corresponding compiled assets here, and recheck the demo adapters and full walkthrough. Do not replace demo-api.js, demo-bar.js, demo-guide.js or demo-language.js with production files. The guide finds buttons by their English label or its Malay translation, so check the walkthrough in both languages.

@@ -38,7 +38,12 @@
     "numbered_steps": 47,
     "widths_checked": [
       1280,
-      412
+      412,
+      360
+    ],
+    "languages_checked": [
+      "English",
+      "Bahasa Melayu"
     ],
     "map_tiles": "stand-in tiles used during this check"
   },

@@ -1,13 +1,15 @@
 /* Shows one step at a time over the real screens. It never approves anything by itself. */
 (() => {
- const demo=window.BioGuardDemo;
+ const demo=window.BioGuardDemo,words=window.BioGuardDemoLanguage,{demoT,label:shown}=words;
  let target=null,step=null,paused=localStorage.getItem('bioguard-demo-guide-paused')==='1';
  const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
  const text=e=>(e?.textContent||'').trim().replace(/\s+/g,' ');
- // A control matches by its accessible name or by the text on it. Case and a final full stop do not matter.
- const plain=value=>(value||'').trim().replace(/\s+/g,' ').replace(/ \(selected\)$/i,'').replace(/\.$/,'').toLowerCase();
- const nameIs=(e,label)=>plain(e.getAttribute('aria-label'))===plain(label)||plain(text(e))===plain(label);
- const nameStarts=(e,label)=>plain(e.getAttribute('aria-label')).startsWith(plain(label))||plain(text(e)).startsWith(plain(label));
+ // A control matches by its accessible name or by the text on it, in English or in the language on screen. Case and a final full stop do not matter.
+ const plain=value=>(value||'').trim().replace(/\s+/g,' ').replace(/ \((selected|dipilih)\)$/i,'').replace(/\.$/,'').toLowerCase();
+ const names=label=>[plain(label),plain(shown(label))];
+ const namesOf=e=>[plain(e.getAttribute('aria-label')),plain(text(e))];
+ const nameIs=(e,label)=>names(label).some(name=>namesOf(e).includes(name));
+ const nameStarts=(e,label)=>names(label).some(name=>namesOf(e).some(own=>own.startsWith(name)));
  const inBar=e=>!!e.closest('#demo-toolbar');
  const controls=()=>[...document.querySelectorAll('button,a,[role="button"],[role="radio"],[role="tab"],[role="checkbox"],[role="link"]')].filter(e=>visible(e)&&!inBar(e));
  // A dialog such as the map covers the page, so look there first.
@@ -15,12 +17,12 @@
  const button=(...labels)=>{for(const label of labels){const found=pick(controls().filter(e=>nameIs(e,label)));if(found)return found;}};
  const tab=label=>pick(controls().filter(e=>nameStarts(e,label)));
  const fillButton=()=>document.getElementById('demo-fill');
- const input=label=>[...document.querySelectorAll('input,textarea')].find(e=>visible(e)&&!inBar(e)&&(plain(e.getAttribute('aria-label'))===plain(label)||plain(e.closest('label')?.textContent)===plain(label)))||(label==='Inspection note'?[...document.querySelectorAll('textarea:not([aria-label]):not([name])')].find(visible):null);
+ const input=label=>[...document.querySelectorAll('input,textarea')].find(e=>visible(e)&&!inBar(e)&&(names(label).includes(plain(e.getAttribute('aria-label')))||names(label).includes(plain(e.closest('label')?.textContent))))||(label==='Inspection note'?[...document.querySelectorAll('textarea:not([aria-label]):not([name])')].find(visible):null);
  const heading=label=>[...document.querySelectorAll('h1,h2,h3,[role="heading"]')].some(e=>visible(e)&&nameIs(e,label));
  const empty=(...fields)=>fields.find(e=>e&&!e.value.trim());
  const field=name=>[...document.querySelectorAll(`[name="${name}"]`)].find(visible);
- const checked=e=>e&&(e.checked||text(e).endsWith(' (Selected)')||['aria-selected','aria-checked','aria-pressed'].some(a=>e.getAttribute(a)==='true'));
- const image=label=>document.querySelector(`[aria-label="${label}"],img[alt="${label}"]`);
+ const checked=e=>e&&(e.checked||/ \((Selected|Dipilih)\)$/.test(text(e))||['aria-selected','aria-checked','aria-pressed'].some(a=>e.getAttribute(a)==='true'));
+ const image=label=>[...document.querySelectorAll('[aria-label],img[alt]')].find(e=>names(label).includes(plain(e.getAttribute('aria-label')||e.alt)));
  const make=(number,phase,message,element,at)=>({number,phase,message,element,at});
  const role=(name,number,message)=>make(number,'Switch role',message,name.toLowerCase());
  // These steps use a button from the closed panel, so the bar shows that one button directly.
@@ -31,7 +33,7 @@
   const row=controls().find(e=>(e.getAttribute('aria-label')||'').startsWith(reference+':'));
   if(!row&&button('Reports')&&!checked(button('Reports')))return make(number,'Management','Click Reports to see the list.',button('Reports'));
   if(!row&&all&&!checked(all))return make(number,'Management','Click All to see every report.',all);
-  return make(number,'Management','Click report '+reference+' to open it.',row);
+  return make(number,'Management',demoT('Click report {reference} to open it.',{reference}),row);
  }
  function detail(){return !!document.querySelector('#detail h2');}
  // Opens the right job first. Returns nothing once the job is on screen.
@@ -64,8 +66,8 @@
    }
    if(button('Report sighting'))return make(5,'Plant result','The example result is Mimosa pudica. Click Report sighting.',button('Report sighting'));
    if(button('Identify plant'))return make(4,'Plant photo','Click Identify plant to see the example result.',button('Identify plant'));
-   if(controls().some(e=>/choose.*photo/i.test(e.getAttribute('aria-label')||text(e))))return make(3,'Plant photo','Click Use sample photo to add a plant photo.','photo');
-   if(tab('Identifying'))return make(4,'Plant photo','Identifying the plant. This takes a moment.',null);
+   if(controls().some(e=>/choose.*photo/i.test(e.getAttribute('aria-label')||text(e))||nameIs(e,'Choose photo')))return make(3,'Plant photo','Click Use sample photo to add a plant photo.','photo');
+   if(tab('Identifying')||tab('Identifying plant'))return make(4,'Plant photo','Identifying the plant. This takes a moment.',null);
    return make(3,'Plant photo','Go back to the photo screen to report a plant.',button('Report a plant','Back'));
   }
   if(r.status==='completed'){
@@ -78,7 +80,7 @@
    if(r.status==='closed'||r.status==='cancelled')return make(14,'Closed report','This report is closed. Reset the demo to try the full example.','reset');
    if(user.role!=='management')return role('Management',10,'Report sent. Switch to Management to review it.');
    if(!detail())return openReport(11);
-   const confirmBox=[...document.querySelectorAll('input[type="checkbox"]')].find(e=>/it may be removed at this site/i.test(e.closest('label')?.textContent||'')&&visible(e.closest('label')));
+   const confirmBox=[...document.querySelectorAll('input[type="checkbox"]')].find(e=>(/it may be removed at this site/i.test(e.closest('label')?.textContent||'')||e.closest('.confirm-step'))&&visible(e.closest('label')));
    if(confirmBox&&!confirmBox.checked)return make(12,'Confirm the plant','Check the plant, then tick the box to confirm it.',confirmBox.closest('label'));
    const team=field('assigned_team_id'),due=field('due_on'),assign=button('Assign removal and replanting');
    if(confirmBox&&(!team||!due))return make(12,'Prepare the plan','Preparing the example plan. This takes a moment.',null);
@@ -105,7 +107,7 @@
   if(last){
    const followup=!!last.followup_of;
    if(user.role!=='ecology')return role('Ecology',followup?32:15,followup?'Switch to Ecology for the follow-up inspection.':'Job assigned. Switch to Ecology to do the work.');
-   if(followup&&last.due_on!==demo.day())return make(33,'Follow-up date','The follow-up opens on '+demo.showDate(last.due_on)+'. Move the demo to that date.','date');
+   if(followup&&last.due_on!==demo.day())return make(33,'Follow-up date',demoT('The follow-up opens on {date}. Move the demo to that date.',{date:demo.showDate(last.due_on)}),'date');
    const opening=openJob(followup?34:16,followup);if(opening)return opening;
    if(last.status==='assigned')return make(followup?35:17,'Accept the job',followup?'Click Accept job to start the follow-up.':'Read the instructions, then click Accept job.',button('Accept job'));
    if(input('Problem or obstacle'))return make(followup?36:18,'Report a problem','Tell Management what is stopping the work, or go back to the job.',null);
@@ -144,9 +146,9 @@
    set(direct,'hidden',!action);set(show,'hidden',!!action||paused);set(fill,'hidden',!!action);
    // The last step shows Reset demo as the main button, so hide the usual one.
    set(resetButton,'hidden',action==='reset');
-   if(action&&direct.dataset.action!==action){direct.dataset.action=action;direct.textContent=directLabels[action];}
+   if(action&&(direct.dataset.action!==action||direct.dataset.language!==words.language)){direct.dataset.action=action;direct.dataset.language=words.language;direct.textContent=demoT(directLabels[action]);}
   }
-  toggle.textContent=paused?'Resume guide':'Hide guide';
+  const nameToggle=()=>set(toggle,'textContent',demoT(paused?'Resume guide':'Hide guide'));
   const arrow=document.createElement('div');arrow.id='demo-guide-arrow';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg width="30" height="34" viewBox="0 0 30 34"><path d="M15 2v25M5 19l10 11 10-11" fill="none" stroke="#b45a00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.body.append(arrow);
   function position(){
@@ -164,20 +166,21 @@
    if(target&&!target.classList.contains('demo-next-target'))target.classList.add('demo-next-target');
   }
   function update(){
-   if(paused){mark(null);showDirect(null);set(badge,'hidden',true);set(hint,'textContent','The guide is hidden. Open Demo controls to resume it.');position();return;}
+   nameToggle();
+   if(paused){mark(null);showDirect(null);set(badge,'hidden',true);set(hint,'textContent',demoT('The guide is hidden. Open Demo controls to resume it.'));position();return;}
    step=next();
    const action=typeof step.element==='string'?step.element:null;showDirect(action);mark(action?direct:step.element||null);
-   set(badge,'hidden',false);set(badge,'textContent','Step '+step.number);set(hint,'textContent',step.message);
+   set(badge,'hidden',false);set(badge,'textContent',demoT('Step {number}',{number:step.number}));set(hint,'textContent',demoT(step.message));
    if(bar.dataset.guideStep!==String(step.number))bar.dataset.guideStep=String(step.number);if(bar.dataset.guidePhase!==step.phase)bar.dataset.guidePhase=step.phase;
    set(show,'disabled',!target);position();
   }
   show.addEventListener('click',()=>{const place=step?.at||target;if(!place)return;place.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});(place.querySelector('input')||place).focus?.({preventScroll:true});setTimeout(position,400);});
-  toggle.addEventListener('click',()=>{paused=!paused;localStorage.setItem('bioguard-demo-guide-paused',paused?'1':'0');toggle.textContent=paused?'Resume guide':'Hide guide';update();});
+  toggle.addEventListener('click',()=>{paused=!paused;localStorage.setItem('bioguard-demo-guide-paused',paused?'1':'0');update();});
   let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(update,100);};
   new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-selected','aria-checked','aria-pressed','aria-disabled','disabled','hidden']});
   document.addEventListener('input',schedule,true);document.addEventListener('change',schedule,true);document.addEventListener('click',schedule,true);
   document.addEventListener('click',e=>{if(e.target.closest?.('#detail a[download]')&&demo.state.reports[0])localStorage.setItem('bioguard-demo-guide-pdf:'+demo.state.reports[0].id,'1');},true);
-  window.addEventListener('bioguard:demo-state',schedule);window.addEventListener('bioguard:demo-panel',schedule);window.addEventListener('scroll',position,true);window.addEventListener('resize',position);update();
+  window.addEventListener('bioguard:demo-state',schedule);window.addEventListener('bioguard:demo-language',schedule);window.addEventListener('bioguard:demo-panel',schedule);window.addEventListener('scroll',position,true);window.addEventListener('resize',position);update();
  }
  mount();
 })();
