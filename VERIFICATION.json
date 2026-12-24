@@ -17,6 +17,8 @@
     "initial inspection",
     "removal and replanting evidence",
     "Management approval",
+    "removal message for the reporter",
+    "visit reminder 3 days before",
     "scheduled follow-up",
     "early-date lock",
     "demo clock advance",
@@ -35,7 +37,7 @@
   "guided_walkthrough": {
     "browser_errors": 0,
     "phone_highlight_pointer_scroll_hide_resume": "passed",
-    "numbered_steps": 47,
+    "numbered_steps": 50,
     "widths_checked": [
       1280,
       412,

@@ -38,15 +38,18 @@ The green bar at the top shows one step at a time. You can follow it, or use the
 5. Click Switch to Ecology. Open the job and click Accept job. Choose No more plants found, click Fill example, then Send inspection result.
 6. Choose Removal and planting done and tick Removal completed as instructed. Click Fill example, then add the removal photo and the replanting photo with Use sample photo. Click Send to Management.
 7. Switch to Management. Click Fill example and Mark inspection reviewed. Click Fill example again, then Approve and schedule inspection.
-8. Switch to Ecology. The follow-up is locked until its date. Click Advance to inspection date, open the job from Upcoming and click Accept job.
-9. Choose Not observed, Healthy and No. Click Fill example, add a sample photo, then click Send to Management.
-10. Switch to Management. Click Fill example, then Approve and close. Click Download case report (PDF) for a short demo summary. The report from the full app also includes every photo.
+8. Switch to Grounds. A green message says the plant has been removed. Click See my report. The report shows the removal date.
+9. Switch to Ecology and click Go to 3 days before. A reminder says the follow-up visit is due in 3 days. The follow-up is locked until its date.
+10. Click Advance to inspection date. Click Open job in the reminder, then Accept job.
+11. Choose Not observed, Healthy and No. Click Fill example, add a sample photo, then click Send to Management.
+12. Switch to Management. Click Fill example, then Approve and close. Click Download case report (PDF) for a short demo summary. The report from the full app also includes every photo.
 
 ## Guide bar
 
 - Show me scrolls to the next control. An amber outline and arrow mark it.
 - Fill example fills the empty fields on the screen. It does not change text you typed.
-- Demo controls opens the other buttons: switch role, Use sample photo, Advance to inspection date and Hide guide. It also shows the demo date.
+- Demo controls opens the other buttons: switch role, Use sample photo, Go to 3 days before, Advance to inspection date, Go to 2 days after and Hide guide. It also shows the demo date.
+- Go to 2 days after shows the red reminder for a missed visit. Click Advance to inspection date to go back.
 - Reset demo clears saved progress and starts again from step 1. Use it before each new visitor on a shared computer.
 - When the next step needs one of those buttons, the bar shows it directly.
 
@@ -54,7 +57,7 @@ You can also sign in and out normally and use your own photos.
 
 ## Language
 
-The demo opens in English. To use Bahasa Melayu, click MY in the green bar at the top. Click EN to go back. The switch works on every screen. In the full app the switch is on the sign in screen, in Settings and in the top bar of the Management page, so those copies are hidden here. The guide bar, the example text and the updates change with it.
+The demo opens in English. To use Bahasa Melayu, click MY in the green bar at the top. Click EN to go back. The switch works on every screen. In the full app the switch is at the top right of every screen, so those copies are hidden here. The guide bar, the example text and the updates change with it.
 
 - The choice is saved in the browser. Reset demo keeps it.
 - Text that a visitor typed is never translated.
@@ -67,7 +70,8 @@ The demo opens in English. To use Bahasa Melayu, click MY in the green bar at th
 - The replacement planting name is an illustrative placeholder requiring Ecology/site review, not a species recommendation.
 - Submitted photos are stored in this browser's IndexedDB; reports and demo progress are stored locally. Visitors do not share reports with one another. Reset clears demo progress and sample photos.
 - Sample photos demonstrate the upload flow; they are not real before/after restoration evidence.
-- The demo date can advance to the follow-up. It does not alter your computer clock.
+- The removal message and visit reminders appear only inside the app. No phone notification is sent.
+- The demo date can move to the follow-up, 3 days before it or 2 days after it. It does not alter your computer clock.
 - Staff/account/password changes and backend backups are outside this guided demo and are disabled.
 - The original interactive map uses public OpenStreetMap tiles and needs internet access. It requires no BioGuard backend. Inspection blocks organise the inspection; they are not spread predictions.
 - This is a showcase, not a replacement for the working product, a security boundary or a field-management system. Do not enter private reports or personal information.
