@@ -38,12 +38,17 @@
  }
  function detail(){return !!document.querySelector('#detail h2');}
  // Opens the right job first. Returns nothing once the job is on screen.
- function openJob(number,followup){
+ function openJob(number,followup,due){
+  // Another report's job is on screen.
+  if(heading('Job details')&&demo.state.reports.slice(1).some(other=>document.body.textContent.includes(other.reference)))return make(number,'Ecology','Go back to the job list.',button('Back to jobs','Back'));
   if(heading('Job details')||button('Accept job','Send to Management','Send inspection result','Save draft'))return null;
   const group=tab(followup?'Upcoming':'Active'),name=followup?'Upcoming':'Active';
   // A visit reminder above the tabs has its own Open job button. It opens the follow-up, never a new job.
   const open=controls().filter(e=>nameIs(e,'Open job')),reminder=e=>!!group&&!!(e.compareDocumentPosition(group)&Node.DOCUMENT_POSITION_FOLLOWING);
-  const start=followup?open[0]:open.find(e=>!reminder(e));
+  // The card around a button: the largest box without the job tabs or another Open job button.
+  const card=e=>{let box=e;while(box.parentElement&&![...open,group].some(other=>other&&other!==e&&box.parentElement.contains(other)))box=box.parentElement;return box;};
+  const dated=e=>!!group&&new RegExp('(^|\\D)'+demo.showDate(due)).test(card(e).textContent);
+  const start=followup?open.find(dated):open.find(e=>!reminder(e));
   const known=['Active','Upcoming','In review','Past'].some(label=>checked(tab(label)));
   if(group&&!checked(group)&&!(followup&&start&&reminder(start))&&(known||!start))return make(number,'Ecology','Click '+name+' to find the job.',group);
   if(start)return make(number,'Ecology',followup?'Click Open job to see the follow-up inspection.':'Click Open job to see the instructions.',start);
@@ -113,17 +118,18 @@
    const away=followup?daysTo(last.due_on):0;
    const news=followup&&away>0&&demo.state.notices.find(n=>n.report_id===r.id&&n.event_key?.startsWith('removed_')&&!n.read_at);
    if(news){
-    if(user.role!=='ground')return role('Grounds',32,'Work approved. Switch to Grounds to see the news.');
+    if(user.role!=='ground')return role('Grounds',32,'Work approved. Switch to Grounds to see the message.');
     const see=button('See my report');
     if(see)return make(33,'Removal message','This message is for the reporter. Click See my report.',see);
-    const back=button('Back');
+    const back=button('Back'),change=button('Change photo');
+    if(change)return make(33,'Removal message','Click Change photo to go back to the message.',change);
     return back?make(33,'Removal message','Go back to the first screen to see the message.',back):make(33,'Removal message','Loading the message. This takes a moment.',null);
    }
    if(user.role!=='ecology')return role('Ecology',followup?34:15,followup?'Switch to Ecology for the follow-up inspection.':'Job assigned. Switch to Ecology to do the work.');
-   if(away>3)return make(35,'Visit reminder',demoT('The follow-up opens on {date}. Move the demo to 3 days before it.',{date:demo.showDate(last.due_on)}),'before');
-   if(away>0)return make(36,'Visit reminder','The visit is due soon. Move the demo to the visit date.','date');
-   if(away<0)return make(36,'Visit reminder','The visit is overdue. Move the demo back to the visit date.','date');
-   const opening=openJob(followup?37:16,followup);if(opening)return opening;
+   if(away>3)return make(35,'Visit reminder','A reminder shows 3 days before the visit. Click Go to 3 days before.','before');
+   if(away>0)return make(36,'Visit reminder','This is the visit reminder. Click Advance to inspection date.','date');
+   if(away<0)return make(36,'Visit reminder','The visit is overdue. Click Advance to inspection date to go back.','date');
+   const opening=openJob(followup?37:16,followup,last.due_on);if(opening)return opening;
    if(last.status==='assigned')return make(followup?38:17,'Accept the job',followup?'Click Accept job to start the follow-up.':'Read the instructions, then click Accept job.',button('Accept job'));
    if(input('Problem or obstacle'))return make(followup?39:18,'Report a problem','Tell Management what is stopping the work, or go back to the job.',null);
    const send=button('Send to Management');
@@ -134,7 +140,7 @@
     if(!image('Removal or visit evidence preview'))return make(43,'Follow-up photo','Click Use sample photo to add a photo of the site.','photo');
     return make(44,'Send the follow-up','Click Send to Management.',send);
    }
-   if(!last.inspections?.length){
+   if(last.inspection&&!last.inspections?.length){
     const none=button('No more plants found'),note=input('Inspection note');
     if(!note||(none&&!checked(none)&&!checked(button('Yes, more plants found'))&&!checked(button('Unable to inspect'))))return make(18,'First inspection','Look around the plant, then choose No more plants found.',none);
     if(empty(note))return make(19,'First inspection','Click Fill example to add an inspection note.',fillButton(),note);
