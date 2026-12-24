@@ -31,14 +31,21 @@
  }
  // The person who reported the plant hears about it once Management approves the removal. Nobody else sees this one.
  const REMOVED='Good news! The plant you reported has been removed.';
- function tellReporter(r,w){const news=removal(r);if(news?.removed_on&&news.work_id===w.id)state.notices.unshift({id:uid(),event_key:'removed_'+w.id,user_id:r.reporter_id,report_id:r.id,message:r.reference+': '+REMOVED,created_at:now(),read_at:null});}
+ function tellReporter(r,w){const news=removal(r),key='removed_'+news?.work_id;if(news?.removed_on&&(!w||news.work_id===w.id)&&!state.notices.some(n=>n.event_key===key))state.notices.unshift({id:uid(),event_key:key,user_id:r.reporter_id,report_id:r.id,message:r.reference+': '+REMOVED,created_at:now(),read_at:null});}
  const myNotices=()=>state.notices.filter(n=>!n.user_id||n.user_id===state.user.id&&!!removal(state.reports.find(r=>r.id===n.report_id))?.removed_on);
  // The same rule as the full app: no removal date while the reported plant may still be there.
  function removal(r){
   let result=null;
+  const nearby=new Set();
   for(const w of r?.work_items||[]){
-   const same=!result||(w.confirmed_species||'').trim().toLowerCase()===result.species.trim().toLowerCase();
-   if(['restoration','removal'].includes(w.work_type)&&same){
+   const removing=['restoration','removal'].includes(w.work_type);
+   // A later job may be about another plant found nearby. That is not the plant this person reported.
+   if(result){
+    const found=r.work_items.find(x=>x.id===w.previous_work_id)?.completions.at(-1);
+    const another=removing&&((w.confirmed_species||'').trim().toLowerCase()!==result.species.trim().toLowerCase()||found?.regrowth==='no'&&found.other_invasive==='yes');
+    if(another||nearby.has(w.previous_work_id)||nearby.has(w.followup_of)){nearby.add(w.id);continue;}
+   }
+   if(removing){
     const done=w.completions.findLast(c=>['removal','both'].includes(c.stage)&&c.removal_complete&&c.removed_on);
     if(w.status==='verified'&&done&&w.verification?.decision==='accept')result={work_id:w.id,species:w.confirmed_species||'',removed_on:done.removed_on};
     else if(result&&w.status!=='cancelled')result={...result,removed_on:null};
@@ -55,7 +62,7 @@
  const json=(data,status=200)=>new Response(JSON.stringify(data,example(showExample)),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const fail=(message,status=422,values)=>json({detail:demoT(message,values)},status);
  const showNotice=n=>{const start=n.message.indexOf(': ')+2;return {...n,message:n.message.slice(0,start)+demoT(n.message.slice(start))};};
- window.BioGuardDemo={get state(){return state;},day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},/** Moves the demo date to the follow-up visit, or some days before or after it. */advance(days=0){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')+days*86400000-NativeDate.now();save();location.reload();}};
+ window.BioGuardDemo={get state(){return state;},removed:r=>!!removal(r)?.removed_on,day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},/** Moves the demo date to the follow-up visit, or some days before or after it. */advance(days=0){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')+days*86400000-NativeDate.now();save();location.reload();}};
  window.fetch=async(input,options={})=>{
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href),p=url.pathname;
   if(url.origin!==location.origin||!/^\/(auth|identify|reports|teams|catalog|notifications|admin|health)(\/|$)/.test(p))return realFetch(input,options);
@@ -122,7 +129,7 @@
       }else if(body.next_plan){newWork(r,{...body.next_plan,previous_work_id:w.id,...(w.followup_of&&body.next_plan.work_type==='inspection'?{followup_of:w.followup_of,restoration_snapshot:w.restoration_snapshot}:{})});r.status='assigned';}else if(w.followup_of){const c=w.completions.at(-1);if(c.regrowth!=='no'||c.replacement_condition!=='healthy'||c.other_invasive!=='no'){w.status='awaiting_verification';return fail('Assign corrective work for findings that need further action.');}r.status='completed';}else r.status='completed';
      }w.revision++;event(r,'verification_'+body.decision,body.notes);if(body.decision==='accept')tellReporter(r,w);
     }
-    if(action==='revise'){Object.assign(w,body,{team_id:body.assigned_team_id,status:'assigned',revision:w.revision+1});event(r,'work_revised',body.notes);}
+    if(action==='revise'){const before=removal(r);Object.assign(w,body,{team_id:body.assigned_team_id,status:'assigned',revision:w.revision+1});event(r,'work_revised',body.notes);if(before&&!before.removed_on)tellReporter(r);}
     save();return json(hydrate(r));
    }
    return fail('This action is not part of the demo.',422);

@@ -116,7 +116,7 @@
   if(last){
    const followup=!!last.followup_of;
    const away=followup?daysTo(last.due_on):0;
-   const news=followup&&away>0&&demo.state.notices.find(n=>n.report_id===r.id&&n.event_key?.startsWith('removed_')&&!n.read_at);
+   const news=followup&&away>0&&demo.removed(r)&&demo.state.notices.find(n=>n.report_id===r.id&&n.event_key?.startsWith('removed_')&&!n.read_at);
    if(news){
     if(user.role!=='ground')return role('Grounds',32,'Work approved. Switch to Grounds to see the message.');
     const see=button('See my report');
