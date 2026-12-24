@@ -7,6 +7,7 @@
 #demo-step{flex:none;padding:6px 12px;border-radius:8px;background:#235b42;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
 #demo-toolbar #demo-hint{font-size:19px;font-weight:600;line-height:1.35}
 #demo-toolbar .demo-controls,#demo-toolbar .demo-panel-row{display:flex;flex-wrap:wrap;gap:8px}
+#demo-toolbar .demo-foot{flex:1 1 100%;display:flex;align-items:center;gap:8px 16px}
 #demo-toolbar .demo-notice{flex:1 1 0;min-width:0;font-size:14px;color:#4e5750}
 #demo-toolbar #demo-language{flex:none;display:flex;border:1px solid #7b8d80;border-radius:10px;overflow:hidden}
 #demo-toolbar #demo-language button{min-width:48px;min-height:40px;padding:4px 12px;border:0;border-radius:0;font-size:15px}

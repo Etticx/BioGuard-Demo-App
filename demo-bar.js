@@ -116,7 +116,8 @@
    b.dataset.demoLanguage=key;return b;
   });
   languages.append(...languageButtons);
-  const content=make('div');content.className='demo-main-controls';content.append(line,row,notice,languages);
+  const foot=make('div');foot.className='demo-foot';foot.append(notice,languages);
+  const content=make('div');content.className='demo-main-controls';content.append(line,row,foot);
   bar.append(content,disclosure,panel);document.body.append(bar);
 
   const resize=()=>{document.documentElement.style.setProperty('--demo-bar-height',bar.offsetHeight+'px');if(!document.getElementById('root'))document.body.classList.add('demo-management');};new ResizeObserver(resize).observe(bar);resize();
