@@ -29,15 +29,31 @@
   if(action==='management_review')return {assign:'Management assigned the removal and replanting.',request_info:'Management asked for more information.'}[r.review?.decision]||'Management closed the report. No work is needed.';
   return {submitted:'Grounds staff reported a plant.',job_accepted:'The Ecology team accepted the job.',job_blocked:'The Ecology team reported a problem.',job_in_progress:'The Ecology team started the job.',inspection_submitted:'The Ecology team sent the inspection result.',inspection_reviewed:'Management reviewed the inspection result.',evidence_submitted:followup?'The Ecology team sent the follow-up findings.':'The Ecology team sent the removal and replanting record.',verification_accept:r.status==='completed'?'Management approved the follow-up and closed the case.':followup?'Management approved the work and scheduled a follow-up inspection.':'Management approved the work.',verification_corrections:'Management asked for changes.',work_revised:'Management changed the job instructions.'}[action]||'The report was updated.';
  }
+ // The person who reported the plant hears about it once Management approves the removal. Nobody else sees this one.
+ const REMOVED='Good news! The plant you reported has been removed.';
+ function tellReporter(r,w){if(w.completions.some(c=>c.removal_complete))state.notices.unshift({id:uid(),event_key:'removed_'+w.id,user_id:r.reporter_id,report_id:r.id,message:r.reference+': '+REMOVED,created_at:now(),read_at:null});}
+ const myNotices=()=>state.notices.filter(n=>!n.user_id||n.user_id===state.user.id);
+ // The same rule as the full app: no removal date while the plant may still be there.
+ function removal(r){
+  if(['submitted','needs_info','cancelled','duplicate'].includes(r.status))return null;
+  let result=null;
+  for(const w of r.work_items){
+   const done=w.completions.findLast(c=>c.removal_complete&&c.removed_on);
+   if(w.status==='verified'&&done)result=w.verification?.decision==='accept'?{species:w.confirmed_species,removed_on:done.removed_on}:null;
+   else if(!['verified','cancelled'].includes(w.status)&&['restoration','removal'].includes(w.work_type))result=null;
+   if(w.completions.at(-1)?.regrowth==='yes')result=null;
+  }
+  return result;
+ }
  function event(r,action,notes=''){r.revision++;r.updated_at=now();r.history.push({at:now(),action,by:state.user?.display_name||'Demo',notes});state.notices.unshift({id:uid(),report_id:r.id,message:r.reference+': '+noticeText(r,action),created_at:now(),read_at:null});}
- function hydrate(r){for(const w of r.work_items){w.overdue=w.due_on<day()&&!['verified','cancelled','awaiting_verification'].includes(w.status);w.inspection_open_today=!w.followup_of||w.due_on===day();}r.completion_pdf_available=r.status==='completed'&&r.work_items.some(w=>w.followup_of&&w.status==='verified');return r;}
+ function hydrate(r){for(const w of r.work_items){w.overdue=w.due_on<day()&&!['verified','cancelled','awaiting_verification'].includes(w.status);w.inspection_open_today=!w.followup_of||w.due_on===day();}r.removal=removal(r);r.completion_pdf_available=r.status==='completed'&&r.work_items.some(w=>w.followup_of&&w.status==='verified');return r;}
  function newWork(r,plan){const w={...plan,id:uid(),report_id:r.id,team_id:plan.assigned_team_id||'ecology-team',team_name:'Ecology field team',revision:1,status:'assigned',legacy:false,requires_reassignment:false,overdue:false,completions:[],inspections:[],verification:null,history:[{at:now(),action:'assigned',by:'Management'}]};if(plan.inspection_brief)w.inspection=inspection(r,plan.inspection_brief);r.work_items.push(w);r.assigned_team_id=w.team_id;return w;}
  // Reports stay in English. The fixed example text changes to the chosen language in each answer, and back again when it is sent in.
  const example=change=>(key,value)=>typeof value==='string'?change(value):value;
  const json=(data,status=200)=>new Response(JSON.stringify(data,example(showExample)),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const fail=(message,status=422,values)=>json({detail:demoT(message,values)},status);
  const showNotice=n=>{const start=n.message.indexOf(': ')+2;return {...n,message:n.message.slice(0,start)+demoT(n.message.slice(start))};};
- window.BioGuardDemo={get state(){return state;},day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},advance(){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')-NativeDate.now();save();location.reload();}};
+ window.BioGuardDemo={get state(){return state;},day,showDate,realFetch,async login(role){while(window.__demoPending)await new Promise(resolve=>setTimeout(resolve,25));state.user=users[role];save();location.href=role==='management'?'/BioGuard-Demo-App/officer/':'/BioGuard-Demo-App/';},async reset(){state=initial();for(const key of Object.keys(localStorage)){if(key===KEY||key.startsWith('bioguard.draft.v1.demo-')||key.includes('bioguard')&&key.includes('demo-'))localStorage.removeItem(key);}const database=await db();await new Promise(resolve=>{const t=database.transaction('photos','readwrite');t.objectStore('photos').clear();t.oncomplete=resolve;});save();location.href='/BioGuard-Demo-App/';},/** Moves the demo date to the follow-up visit, or some days before or after it. */advance(days=0){const w=state.reports.flatMap(r=>r.work_items).find(w=>w.followup_of&&!['verified','cancelled'].includes(w.status));if(!w)return;state.offset=NativeDate.parse(w.due_on+'T12:00:00+08:00')+days*86400000-NativeDate.now();save();location.reload();}};
  window.fetch=async(input,options={})=>{
   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href),p=url.pathname;
   if(url.origin!==location.origin||!/^\/(auth|identify|reports|teams|catalog|notifications|admin|health)(\/|$)/.test(p))return realFetch(input,options);
@@ -57,8 +73,8 @@
    if(p==='/catalog'||p==='/admin/catalog')return json({teams,sites:[],blocks:[]});
    if(p==='/admin/users')return json(Object.values(users).map(u=>({...u,active:true})));
    if(p==='/admin/backups')return json([]);
-   if(p==='/notifications')return json(state.notices.map(showNotice));
-   if(p.startsWith('/notifications/')){const n=state.notices.find(n=>n.id===p.split('/')[2]);if(n)n.read_at=now();save();return new Response(null,{status:204});}
+   if(p==='/notifications')return json(myNotices().map(showNotice));
+   if(p.startsWith('/notifications/')){const n=myNotices().find(n=>n.id===p.split('/')[2]);if(n)n.read_at=now();save();return new Response(null,{status:204});}
    if(p==='/reports'&&method==='GET')return json(state.reports.map(hydrate));
    if(p==='/reports'&&method==='POST'){
     const previous=state.reports.find(r=>r.request_key===body.request_key);if(previous)return json(hydrate(previous),201);
@@ -96,7 +112,7 @@
      if(body.decision==='accept'&&w.work_type==='restoration'&&!w.completions.at(-1)?.planted_on)return fail('Finish replanting before approval.');
      if(body.decision==='accept'&&w.followup_of&&!body.next_plan){const c=w.completions.at(-1);if(!c||c.regrowth!=='no'||c.replacement_condition!=='healthy'||c.other_invasive!=='no')return fail('Assign corrective work for findings that need further action.');}
      if(body.decision==='corrections'){w.status='correction_requested';r.status='assigned';}
-     else{w.status='verified';w.verification={...body,verified_by:state.user.display_name,verified_at:now()};
+     else{w.status='verified';w.verification={...body,verified_by:state.user.display_name,verified_at:now()};if(body.decision==='accept')tellReporter(r,w);
       if(w.work_type==='restoration'){
        const last=w.completions.at(-1);if(!last?.planted_on)return fail('Finish replanting before approval.');
        const due=new DemoDate(last.planted_on+'T12:00:00Z');due.setUTCDate(due.getUTCDate()+14);
