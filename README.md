@@ -54,7 +54,7 @@ You can also sign in and out normally and use your own photos.
 
 ## Language
 
-The demo opens in English. To use Bahasa Melayu, choose it on the sign in screen, in Settings, or in the top bar of the Management page. The guide bar, the example text and the updates change with it.
+The demo opens in English. To use Bahasa Melayu, click MY in the green bar at the top. Click EN to go back. The switch works on every screen. In the full app the switch is on the sign in screen, in Settings and in the top bar of the Management page, so those copies are hidden here. The guide bar, the example text and the updates change with it.
 
 - The choice is saved in the browser. Reset demo keeps it.
 - Text that a visitor typed is never translated.
