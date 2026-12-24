@@ -15,8 +15,9 @@
 #demo-toolbar #demo-language button:focus-visible{outline-offset:-4px}
 #demo-toolbar #demo-language button[aria-pressed="true"]:focus-visible{outline-color:#fff}
 
-/* The switch above replaces the app's own: sign in, the Language card in Settings and the Management top bar. */
+/* The switch above replaces the app's own on every screen, the map and the Management top bar. */
 #root [role="radiogroup"]:is([aria-label="Language"],[aria-label="Bahasa"]),
+[aria-modal="true"] [role="radiogroup"]:is([aria-label="Language"],[aria-label="Bahasa"]),
 #root div:has(> :first-child + [role="radiogroup"]:is([aria-label="Language"],[aria-label="Bahasa"]):last-child),
 .topbar #language{display:none!important}
 
