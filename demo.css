@@ -7,7 +7,18 @@
 #demo-step{flex:none;padding:6px 12px;border-radius:8px;background:#235b42;color:#fff;font-size:15px;font-weight:700;line-height:1.2}
 #demo-toolbar #demo-hint{font-size:19px;font-weight:600;line-height:1.35}
 #demo-toolbar .demo-controls,#demo-toolbar .demo-panel-row{display:flex;flex-wrap:wrap;gap:8px}
-#demo-toolbar .demo-notice{flex-basis:100%;font-size:14px;color:#4e5750}
+#demo-toolbar .demo-foot{flex:1 1 100%;display:flex;align-items:center;gap:8px 16px}
+#demo-toolbar .demo-notice{flex:1 1 0;min-width:0;font-size:14px;color:#4e5750}
+#demo-toolbar #demo-language{flex:none;display:flex;border:1px solid #7b8d80;border-radius:10px;overflow:hidden}
+#demo-toolbar #demo-language button{min-width:48px;min-height:40px;padding:4px 12px;border:0;border-radius:0;font-size:15px}
+#demo-toolbar #demo-language button+button{border-left:1px solid #7b8d80}
+#demo-toolbar #demo-language button:focus-visible{outline-offset:-4px}
+#demo-toolbar #demo-language button[aria-pressed="true"]:focus-visible{outline-color:#fff}
+
+/* The switch above replaces the app's own: sign in, the Language card in Settings and the Management top bar. */
+#root [role="radiogroup"]:is([aria-label="Language"],[aria-label="Bahasa"]),
+#root div:has(> :first-child + [role="radiogroup"]:is([aria-label="Language"],[aria-label="Bahasa"]):last-child),
+.topbar #language{display:none!important}
 
 #demo-toolbar button{box-sizing:border-box;min-height:46px;margin:0;padding:8px 16px;border:1px solid #7b8d80;border-radius:12px;background:#fff;color:#235b42;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
 #demo-toolbar button:hover{background:#eaf0e7}

@@ -6,6 +6,7 @@
   // Management page, demo only
   '{label} (sample photo)':'{label} (foto contoh)','Demo (prewritten)':'Demo (sedia ditulis)','Demo photo could not be loaded. Reset the demo and try again.':'Foto demo tidak dapat dimuatkan. Mulakan semula demo dan cuba lagi.',
   // Guide bar
+  'Language':'Bahasa',
   'Demo guide':'Panduan demo','Starting the demo guide.':'Memulakan panduan demo.','Step {number}':'Langkah {number}',
   'Show me':'Tunjukkan','Fill example':'Isi contoh','Demo controls':'Kawalan demo','Reset demo':'Mula semula',
   'Use sample photo':'Guna foto contoh','Adding photo...':'Menambah foto...','Advance to inspection date':'Pergi ke tarikh pemeriksaan',
