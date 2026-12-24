@@ -87,12 +87,12 @@
    },150);
   }
   const usePhoto=()=>{const before=document.images.length;if(sample()){open(false);waitForPhoto(before);}else{open(true);status.textContent=demoT('Open a screen with a Choose photo button first.');}};
-  const goToDate=()=>{const waiting=demo.state.reports.some(r=>r.work_items.some(w=>w.followup_of&&!['verified','cancelled'].includes(w.status)));if(waiting)demo.advance();else{open(true);status.textContent=demoT('A follow-up inspection is not scheduled yet.');}};
+  const goToDate=(days=0)=>{const waiting=demo.state.reports.some(r=>r.work_items.some(w=>w.followup_of&&!['verified','cancelled'].includes(w.status)));if(waiting)demo.advance(days);else{open(true);status.textContent=demoT('A follow-up inspection is not scheduled yet.');}};
   const reset=()=>{if(confirm(demoT('Clear the demo reports and photos in this browser?')))demo.reset();};
-  const actions={photo:usePhoto,date:goToDate,reset,grounds:()=>demo.login('grounds'),management:()=>demo.login('management'),ecology:()=>demo.login('ecology')};
+  const actions={photo:usePhoto,date:()=>goToDate(),before:()=>goToDate(-3),reset,grounds:()=>demo.login('grounds'),management:()=>demo.login('management'),ecology:()=>demo.login('ecology')};
   const toolTitle=make('strong','','Demo tools'),toolRow=make('div');toolRow.className='demo-panel-row';
   const toggle=button('',()=>{});toggle.id='demo-guide-toggle';
-  toolRow.append(button('Use sample photo',usePhoto),button('Advance to inspection date',goToDate),toggle);
+  toolRow.append(button('Use sample photo',usePhoto),button('Go to 3 days before',()=>goToDate(-3)),button('Advance to inspection date',()=>goToDate()),button('Go to 2 days after',()=>goToDate(2)),toggle);
   const clock=make('p','demo-clock');
   panel.append(roleTitle,roleRow,toolTitle,toolRow,status,clock);
   function open(next){if(panel.hidden===!next)return;panel.hidden=!next;more.setAttribute('aria-expanded',String(next));status.textContent='';window.dispatchEvent(new Event('bioguard:demo-panel'));}
