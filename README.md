@@ -39,7 +39,7 @@ The green bar at the top shows one step at a time. You can follow it, or use the
 6. Choose Removal and planting done and tick Removal completed as instructed. Click Fill example, then add the removal photo and the replanting photo with Use sample photo. Click Send to Management.
 7. Switch to Management. Click Fill example and Mark inspection reviewed. Click Fill example again, then Approve and schedule inspection.
 8. Switch to Grounds. A green message says the plant has been removed. Click See my report. The report shows the removal date.
-9. Switch to Ecology and click Go to 3 days before. A reminder says the follow-up visit is due in 3 days. The follow-up is locked until its date.
+9. Switch to Ecology and click Go to 3 days before. A reminder says the follow-up visit is in 3 days. The follow-up is locked until its date.
 10. Click Advance to inspection date. Click Open job in the reminder, then Accept job.
 11. Choose Not observed, Healthy and No. Click Fill example, add a sample photo, then click Send to Management.
 12. Switch to Management. Click Fill example, then Approve and close. Click Download case report (PDF) for a short demo summary. The report from the full app also includes every photo.
